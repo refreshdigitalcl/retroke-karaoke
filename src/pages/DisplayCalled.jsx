@@ -83,8 +83,12 @@ export default function DisplayCalled() {
           de la marca sobre el blanco y negro (capa normal, sin blend
           mode -- ver .called-bg-tint), y el scrim oscurece arriba/abajo
           para que el texto siga legible -- misma logica que el fade del
-          hero de World.jsx, adaptada a video. Re-encodeado a 720p para
-          que decodifique fluido en TV boxes/navegadores debiles. */}
+          hero de World.jsx, adaptada a video. Re-encodeado a 720p
+          primero para que decodifique fluido en TV boxes/navegadores
+          debiles, y bajado despues a 480p (854x480, ~950kbps, sin pista
+          de audio) porque seguia habiendo lag en algunos navegadores --
+          se nota poco en pantalla porque el clip ya es blanco y negro,
+          esta desenfocado de fondo y va debajo del tinte+scrim. */}
       <video
         className="called-bg-video"
         src="/called/called-bg.mp4"
