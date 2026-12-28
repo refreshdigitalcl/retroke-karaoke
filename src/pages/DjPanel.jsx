@@ -396,7 +396,7 @@ function BuyProCard(props) {
       <div>
         <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Activa Retroke Pro</p>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Un solo pago, invitados ilimitados y todas las funciones.
+          30 días con invitados ilimitados y todas las funciones.
         </p>
         {props.error && <p className="text-xs mt-1" style={{ color: 'var(--accent-magenta)' }}>{props.error}</p>}
       </div>
@@ -519,7 +519,7 @@ function StartSessionGate(props) {
           </p>
           <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
             {hadProBefore
-              ? 'Tu acceso Pro terminó. Actívalo con un pago único para tener eventos ilimitados, o espera al próximo mes para seguir gratis.'
+              ? 'Tu acceso Pro terminó. Actívalo por 30 días más para tener eventos ilimitados, o espera al próximo mes para seguir gratis.'
               : 'Tu cuenta gratis incluye ' + DJ_FREE_MONTHLY_LIMIT + ' eventos al mes. Activa Retroke Pro para eventos ilimitados, o espera al próximo mes para seguir usando el plan gratis.'}
           </p>
 
@@ -1653,7 +1653,7 @@ function DjPanelInner() {
               className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
               style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
             >
-              {startingTrial ? 'Cargando...' : 'Quedarme con Pro'}
+              {startingTrial ? 'Cargando...' : 'Comprar 30 días'}
             </button>
           </div>
         )
@@ -1943,12 +1943,13 @@ function DjPanelInner() {
 
       {subExpiry && (function () {
         var isFree = workspacePlan === 'FREE'
-        // La fecha solo cuenta mientras la suscripcion este vigente (prueba, o un
-        // plazo puesto por el administrador): son las unicas que corta
+        // La fecha solo cuenta mientras la suscripcion este vigente (prueba, compra
+        // de 30 dias o plazo puesto por el administrador): son las unicas que corta
         // check-expirations.js. Una fila antigua ya 'expired' no quita Pro.
         var hasExpiry = subExpiry.expires_at && (subExpiry.status === 'trial' || subExpiry.status === 'active')
         var days = hasExpiry ? Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null
         var color = !hasExpiry ? 'var(--accent-green)' : days < 0 ? 'var(--accent-magenta)' : days <= 5 ? '#F4D03F' : 'var(--accent-green)'
+        var canRenew = !isFree && hasExpiry && subExpiry.status === 'active' && days <= 7
         var planWord = subExpiry.status === 'trial' ? 'prueba PRO' : workspacePlan
         return (
           <section
@@ -1968,13 +1969,31 @@ function DjPanelInner() {
                 <p className="text-sm font-semibold" style={{ color: color }}>✓ Sin vencimiento</p>
               ) : (
                 <p className="text-2xl font-extrabold" style={{ color: color }}>
-                  {days < 0 ? 'Vencido' : days === 0 ? 'Vence hoy' : days + (days === 1 ? ' dia' : ' dias')}
+                  {days < 0 ? 'Vencido' : days === 0 ? 'Vence hoy' : days + (days === 1 ? ' día' : ' días')}
                 </p>
               )}
-              {hasExpiry && days >= 0 && (
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>restantes</p>
+              {hasExpiry && (
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {days < 0 ? 'Venció' : 'Vence'} el {new Date(subExpiry.expires_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </p>
               )}
             </div>
+            {canRenew && (
+              <div className="w-full flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm" style={{ color: renewError ? 'var(--accent-magenta)' : 'var(--text-secondary)' }}>
+                  {renewError || (days < 0 ? 'Renueva para seguir con Pro.' : 'Si renuevas ahora, los 30 días se suman a los que te quedan.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={upgradeToRealPro}
+                  disabled={startingTrial}
+                  className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
+                  style={{ background: 'var(--accent-magenta)' }}
+                >
+                  {startingTrial ? 'Cargando...' : 'Renovar 30 días'}
+                </button>
+              </div>
+            )}
           </section>
         )
       })()}

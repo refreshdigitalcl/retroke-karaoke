@@ -432,9 +432,9 @@ export default function LandingPage() {
         <Reveal>
           <div className="r-section-inner center-text">
             <p className="r-kicker center">Precio</p>
-            <h2 className="r-h2 center">Una sola compra y tienes todo.</h2>
+            <h2 className="r-h2 center">Un solo plan con todo.</h2>
             <p className="r-p center-p">
-              Pagas una vez, activas las funciones Pro e invitas a quien quieras.
+              Activas las funciones Pro por 30 días e invitas a quien quieras.
               También puedes probarlo gratis.
             </p>
             <a href="/precios" className="r-btn r-btn-primary large">Ver precio</a>

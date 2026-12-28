@@ -161,7 +161,7 @@ export default function SignupPage() {
         {plan ? (
           <p className="text-sm mb-6" style={{ color: '#7ED957' }}>
             <strong>{plan.price_monthly > 0 ? 'Retroke Pro' : 'Cuenta gratis'}</strong>
-            {plan.price_monthly > 0 ? ' — $' + Number(plan.price_monthly).toLocaleString('es-CL') + ', pago único' : ''}
+            {plan.price_monthly > 0 ? ' — $' + Number(plan.price_monthly).toLocaleString('es-CL') + ' por 30 días' : ''}
           </p>
         ) : (
           <p className="text-sm mb-6 text-neutral-400">

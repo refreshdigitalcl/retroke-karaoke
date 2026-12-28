@@ -1,5 +1,6 @@
 import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { createClient } from '@supabase/supabase-js'
+import { nextProExpiry } from '../src/lib/proPeriod.js'
 
 // Mercado Pago exige responder 200 siempre, incluso si algo interno falla,
 // para que no siga reintentando indefinidamente. Los errores quedan
@@ -48,7 +49,7 @@ export default async function handler(req, res) {
 
     var subResult = await supabaseAdmin
       .from('subscriptions')
-      .select('id, workspace_id, workspaces(type)')
+      .select('id, workspace_id, status, expires_at, workspaces(type)')
       .eq('external_reference', externalRef)
       .single()
 
@@ -59,32 +60,41 @@ export default async function handler(req, res) {
 
     var sub = subResult.data
 
-    // Idempotencia: si ya procesamos este pago antes, no lo hacemos de nuevo.
-    var existing = await supabaseAdmin
-      .from('payment_transactions')
-      .select('id')
-      .eq('provider', 'mercadopago')
-      .eq('provider_ref', String(payment.id))
-      .maybeSingle()
-
-    if (existing.data) {
-      res.status(200).send('already_processed')
-      return
-    }
-
-    await supabaseAdmin.from('payment_transactions').insert({
+    var transaction = {
       subscription_id: sub.id,
       provider: 'mercadopago',
       provider_ref: String(payment.id),
-      status: payment.status === 'approved' ? 'approved' : payment.status,
+      status: payment.status,
       amount: payment.transaction_amount,
       currency: payment.currency_id,
       raw_status: payment.status_detail
-    })
+    }
+
+    // Idempotencia: un pago aprobado suma 30 dias una sola vez, aunque Mercado
+    // Pago avise varias veces (provider_ref es unico en la base). Si el aviso
+    // anterior era de un pago pendiente, la fila se actualiza y sigue adelante:
+    // antes se descartaba y un pago aprobado mas tarde nunca activaba Pro.
+    var inserted = await supabaseAdmin.from('payment_transactions').insert(transaction)
+    if (inserted.error) {
+      if (inserted.error.code !== '23505') throw inserted.error
+      var updated = await supabaseAdmin
+        .from('payment_transactions')
+        .update(transaction)
+        .eq('provider', 'mercadopago')
+        .eq('provider_ref', String(payment.id))
+        .neq('status', 'approved')
+        .select('id')
+      if (updated.error) throw updated.error
+      if (updated.data.length === 0) {
+        res.status(200).send('already_processed')
+        return
+      }
+    }
 
     if (payment.status === 'approved') {
-      // Compra unica: Pro no vence. check-expirations.js solo corta filas con
-      // expires_at en el pasado, asi que null las deja fuera para siempre.
+      // Cada compra da 30 dias; al vencer, check-expirations.js baja la cuenta
+      // a FREE.
+      var expiresAt = nextProExpiry(sub).toISOString()
 
       // OJO: SignupPage.jsx crea la cuenta en FREE y es este webhook el que
       // la pasa a PRO cuando el pago se aprueba. Ademas existe el flujo
@@ -113,7 +123,7 @@ export default async function handler(req, res) {
         provider: 'mercadopago',
         provider_ref: String(payment.id),
         renews_at: null,
-        expires_at: null,
+        expires_at: expiresAt,
         updated_at: new Date().toISOString()
       }
       if (proPlanId) subUpdate.plan_id = proPlanId

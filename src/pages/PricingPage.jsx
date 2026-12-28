@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import RetrokeNavbar from '../components/RetrokeNavbar'
 
-// Un solo servicio, una sola compra. El precio se lee del plan HOME PRO, el
-// mismo que cobra api/create-preference.js (la columna se sigue llamando
-// price_monthly, pero se paga una vez).
+// Un solo servicio: cada compra da 30 dias de Pro. El precio se lee del plan HOME PRO, el
+// mismo que cobra api/create-preference.js.
 
 var PRO_FEATURES = [
   'Invitados ilimitados: escanean el QR y cantan',
@@ -54,7 +53,7 @@ export default function PricingPage() {
       <main className="pr-main">
         <section className="pr-hero">
           <div>
-            <h1 className="pr-title">Un pago. Todo Retroke.</h1>
+            <h1 className="pr-title">Todo Retroke por 30 días.</h1>
             <p className="pr-lead">
               Tú compras y controlas el karaoke. Tus invitados solo escanean, cantan y guardan sus resultados.
             </p>
@@ -78,7 +77,7 @@ export default function PricingPage() {
               {price === null && <span className="pr-price-wait">Verás el precio antes de pagar</span>}
               {price > 0 && '$' + price.toLocaleString('es-CL')}
             </p>
-            <p className="pr-once">Pago único en pesos chilenos. Sin mensualidades.</p>
+            <p className="pr-once">Por 30 días, en pesos chilenos. No se renueva solo.</p>
             <ul className="pr-list">
               {PRO_FEATURES.map(function (f) { return <li key={f}>{f}</li> })}
             </ul>
