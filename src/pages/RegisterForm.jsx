@@ -13,6 +13,7 @@ import { getGlobalXpRank } from '../lib/ranking'
 import { loadFollowCounts } from '../lib/follows'
 import ShareResultCard from '../components/ShareResultCard'
 import ShareButton from '../components/share/ShareButton'
+import TurntableStage from '../components/TurntableStage'
 import RetroNeonBg from '../components/RetroNeonBg'
 import SimilarTrackSearch from '../components/SimilarTrackSearch'
 
@@ -432,24 +433,23 @@ function YourTurnScreen(props) {
     )
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center px-6 relative" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
-      <RetroNeonBg />
-      <div
-        className="max-w-sm w-full rounded-3xl border-2 p-8 text-center your-turn-pulse relative z-10"
-        style={{ background: 'var(--bg-card)', borderColor: '#F4D03F', boxShadow: '0 0 40px -8px rgba(244,208,63,0.6)' }}
-      >
-        <p className="text-6xl mb-3">🎤</p>
-        <p className="text-2xl font-extrabold mb-1" style={{ color: '#F4D03F' }}>
-          ¡ES TU TURNO!
-        </p>
-        <p className="text-sm mb-1" style={{ color: 'var(--text-primary)' }}>{name}</p>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>{song}</p>
-
+  if (!results) {
+    var liveSinger = props.currentSinger && String(props.currentSinger.id) === String(entryId) ? props.currentSinger : null
+    return (
+      <div className="min-h-screen relative" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
+        <RetroNeonBg />
+        <TurntableStage
+          name={name}
+          song={song}
+          artistName={props.artistName || (liveSinger && liveSinger.artistName)}
+          artworkUrl={(liveSinger && liveSinger.artworkUrl) || props.artworkUrl}
+          phase={micStatus === 'singing' ? 'singing' : micStatus === 'ready' ? 'ready' : 'waiting'}
+          level={level}
+        >
         {micStatus === 'idle' && (
           <>
-            <p className="text-xs uppercase tracking-wide mb-3" style={{ color: 'var(--text-muted)' }}>
-              🎙️ Prepara tu micrófono
+            <p className="text-sm mb-3" style={{ color: 'rgba(255,255,255,0.72)' }}>
+              Prepara tu micrófono para medir tu voz
             </p>
             <button
               onClick={handleActivateMic}
@@ -462,17 +462,17 @@ function YourTurnScreen(props) {
         )}
 
         {micStatus === 'requesting' && (
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.72)' }}>
             Solicitando permiso del micrófono...
           </p>
         )}
 
         {micStatus === 'denied' && (
           <div>
-            <p className="text-sm font-semibold mb-2" style={{ color: 'var(--accent-magenta)' }}>
-              🎤 Para usar Retroke Home Mic debes permitir el acceso al micrófono.
+            <p className="text-sm font-semibold mb-2" style={{ color: '#FF5DB4' }}>
+              Para medir tu voz debes permitir el acceso al micrófono.
             </p>
-            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.72)' }}>
               Revisa el ícono de candado o el menú del navegador junto a la barra de direcciones, activa el permiso de micrófono para este sitio, y vuelve a intentar.
             </p>
             <button
@@ -486,20 +486,20 @@ function YourTurnScreen(props) {
         )}
 
         {micStatus === 'no-device' && (
-          <p className="text-sm" style={{ color: 'var(--accent-magenta)' }}>
+          <p className="text-sm" style={{ color: '#FF5DB4' }}>
             No encontramos un micrófono en este dispositivo. Prueba con otro celular.
           </p>
         )}
 
         {micStatus === 'unsupported' && (
-          <p className="text-sm" style={{ color: 'var(--accent-magenta)' }}>
+          <p className="text-sm" style={{ color: '#FF5DB4' }}>
             Tu navegador no permite usar el micrófono aquí. Prueba abriendo Retroke en Chrome o Safari actualizado.
           </p>
         )}
 
         {micStatus === 'error' && (
           <div>
-            <p className="text-sm mb-3" style={{ color: 'var(--accent-magenta)' }}>
+            <p className="text-sm mb-3" style={{ color: '#FF5DB4' }}>
               No pudimos activar el micrófono{micError ? ': ' + micError : '.'}
             </p>
             <button
@@ -514,7 +514,7 @@ function YourTurnScreen(props) {
 
         {micStatus === 'testing' && (
           <div>
-            <p className="text-xs uppercase tracking-wide mb-3" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-sm mb-3" style={{ color: 'rgba(255,255,255,0.72)' }}>
               Di algo para probar tu micrófono
             </p>
             <div className="h-4 rounded-full overflow-hidden mb-2" style={{ background: 'var(--bg-card-alt)' }}>
@@ -527,8 +527,8 @@ function YourTurnScreen(props) {
                 }}
               />
             </div>
-            <p className="text-xs mb-4" style={{ color: hasSignal ? '#7ED957' : 'var(--text-muted)' }}>
-              {hasSignal ? '🟢 Micrófono funcionando' : '🟡 No detectamos suficiente audio. Acércate y habla.'}
+            <p className="text-xs mb-4" style={{ color: hasSignal ? '#7ED957' : 'rgba(255,255,255,0.72)' }}>
+              {hasSignal ? 'Micrófono funcionando' : 'No detectamos suficiente audio. Acércate y habla.'}
             </p>
             <button
               onClick={handleContinue}
@@ -540,38 +540,45 @@ function YourTurnScreen(props) {
           </div>
         )}
 
-        {micStatus === 'ready' && !results && (
-          <div>
-            <p className="text-4xl mb-3">🎧</p>
-            <p className="text-sm font-semibold mb-2" style={{ color: '#7ED957' }}>
+        {micStatus === 'ready' && (
+          <div role="status">
+            <p className="text-lg font-bold mb-1" style={{ color: '#7ED957' }}>
               Micrófono listo
             </p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Esperando que el DJ inicie tu presentación...
+            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.72)' }}>
+              Esperando que parta tu canción...
             </p>
           </div>
         )}
 
-        {micStatus === 'singing' && !results && (
-          <div>
-            <div className="mx-auto mb-4 relative w-24 h-24 flex items-center justify-center listening-orb">
-              <svg width="48" height="28" viewBox="0 0 48 28">
-                <rect className="listening-bar" x="0" y="10" width="5" rx="2.5" fill="#F4D03F" />
-                <rect className="listening-bar" x="8" y="5" width="5" rx="2.5" fill="#E91E8C" style={{ animationDelay: '0.1s' }} />
-                <rect className="listening-bar" x="16" y="1" width="5" rx="2.5" fill="#8B5CF6" style={{ animationDelay: '0.2s' }} />
-                <rect className="listening-bar" x="24" y="7" width="5" rx="2.5" fill="#F4D03F" style={{ animationDelay: '0.3s' }} />
-                <rect className="listening-bar" x="32" y="3" width="5" rx="2.5" fill="#E91E8C" style={{ animationDelay: '0.15s' }} />
-                <rect className="listening-bar" x="40" y="9" width="5" rx="2.5" fill="#8B5CF6" style={{ animationDelay: '0.25s' }} />
-              </svg>
-            </div>
-            <p className="text-sm font-semibold mb-2" style={{ color: '#E91E8C' }}>
+        {micStatus === 'singing' && (
+          <div role="status">
+            <p className="text-lg font-bold mb-1" style={{ color: '#FF5DB4' }}>
               Midiendo tu presentación
             </p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              ¡Canta frente a la pantalla principal! 🎉
+            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.72)' }}>
+              ¡Canta frente a la pantalla principal!
             </p>
           </div>
         )}
+        </TurntableStage>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-6 relative" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
+      <RetroNeonBg />
+      <div
+        className="max-w-sm w-full rounded-3xl border-2 p-8 text-center your-turn-pulse relative z-10"
+        style={{ background: 'var(--bg-card)', borderColor: '#F4D03F', boxShadow: '0 0 40px -8px rgba(244,208,63,0.6)' }}
+      >
+        <p className="text-6xl mb-3">🎤</p>
+        <p className="text-2xl font-extrabold mb-1" style={{ color: '#F4D03F' }}>
+          ¡ES TU TURNO!
+        </p>
+        <p className="text-sm mb-1" style={{ color: 'var(--text-primary)' }}>{name}</p>
+        <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>{song}</p>
 
         {results && (
           <div>
@@ -645,40 +652,6 @@ function YourTurnScreen(props) {
 
       <style>{`
         .your-turn-pulse { animation: yourTurnPulse 1.6s ease-in-out infinite; }
-        .listening-orb {
-          border-radius: 9999px;
-          background: radial-gradient(circle, rgba(139,92,246,0.25), rgba(233,30,140,0.12) 60%, transparent 75%);
-          box-shadow: 0 0 0 2px rgba(244,208,63,0.5), 0 0 30px -4px rgba(139,92,246,0.7), inset 0 0 20px rgba(0,0,0,0.3);
-          animation: listeningOrbGlow 1.8s ease-in-out infinite;
-        }
-        .listening-orb::before, .listening-orb::after {
-          content: '';
-          position: absolute;
-          inset: -6px;
-          border-radius: 9999px;
-          border: 1.5px solid rgba(244,208,63,0.5);
-          animation: listeningRing 1.8s ease-out infinite;
-        }
-        .listening-orb::after {
-          animation-delay: 0.6s;
-        }
-        @keyframes listeningOrbGlow {
-          0%, 100% { box-shadow: 0 0 0 2px rgba(244,208,63,0.5), 0 0 30px -4px rgba(139,92,246,0.7), inset 0 0 20px rgba(0,0,0,0.3); }
-          50% { box-shadow: 0 0 0 2px rgba(244,208,63,0.8), 0 0 42px 0px rgba(233,30,140,0.8), inset 0 0 20px rgba(0,0,0,0.3); }
-        }
-        @keyframes listeningRing {
-          0% { transform: scale(1); opacity: 0.8; }
-          100% { transform: scale(1.5); opacity: 0; }
-        }
-        .listening-bar {
-          transform-origin: center;
-          animation: listeningBarBounce 0.9s ease-in-out infinite;
-          filter: drop-shadow(0 0 4px currentColor);
-        }
-        @keyframes listeningBarBounce {
-          0%, 100% { transform: scaleY(0.4); }
-          50% { transform: scaleY(1.7); }
-        }
         @keyframes yourTurnPulse {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.02); }
