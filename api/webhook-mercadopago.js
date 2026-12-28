@@ -77,13 +77,15 @@ export default async function handler(req, res) {
     var inserted = await supabaseAdmin.from('payment_transactions').insert(transaction)
     if (inserted.error) {
       if (inserted.error.code !== '23505') throw inserted.error
-      var updated = await supabaseAdmin
+      var change = supabaseAdmin
         .from('payment_transactions')
         .update(transaction)
         .eq('provider', 'mercadopago')
         .eq('provider_ref', String(payment.id))
-        .neq('status', 'approved')
-        .select('id')
+      // Una devolucion si reemplaza a un pago aprobado, para que el panel de
+      // administrador no la cuente como ingreso.
+      if (payment.status === 'approved') change = change.neq('status', 'approved')
+      var updated = await change.select('id')
       if (updated.error) throw updated.error
       if (updated.data.length === 0) {
         res.status(200).send('already_processed')

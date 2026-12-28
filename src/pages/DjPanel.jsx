@@ -485,7 +485,7 @@ function StartSessionGate(props) {
             Servicio desactivado
           </p>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Este bar esta desactivado en la plataforma. Contacta al administrador de Retroke para reactivarlo.
+            Esta cuenta está suspendida. Contacta a Retroke para reactivarla.
           </p>
         </div>
       </div>
