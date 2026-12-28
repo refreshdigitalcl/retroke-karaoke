@@ -1,7 +1,7 @@
 {
   "name": "Retroke - El Karaoke cambió para Siempre",
   "short_name": "Retroke",
-  "description": "Plataforma de entretención de karaoke para bar, DJ y home.",
+  "description": "Tu karaoke personal: tú controlas, todos cantan.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#05030a",

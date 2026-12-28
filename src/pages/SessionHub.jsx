@@ -1,3 +1,4 @@
+import { WORLD_ENABLED } from '../lib/features'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRetrokeFont } from '../lib/fonts'
@@ -32,9 +33,9 @@ import HeroBackdropPhoto from '../components/HeroBackdropPhoto'
 // necesariamente quieren este link.
 var SESSION_HUB_NAV_LINKS = [
   { key: 'inicio', label: 'Inicio', href: '/inicio' },
-  { key: 'world', label: 'Retroke World', href: '/world', pulse: true },
-  { key: 'precios', label: 'Planes y precios', href: '/precios' },
-  { key: 'dj', label: 'Ingresar a Retroke', href: '/dj' }
+  ...(WORLD_ENABLED ? [{ key: 'world', label: 'Retroke World', href: '/world', pulse: true }] : []),
+  { key: 'precios', label: 'Precio', href: '/precios' },
+  { key: 'dj', label: 'Karaoke DJ', href: '/dj' }
 ]
 
 function saveRoom(href) {

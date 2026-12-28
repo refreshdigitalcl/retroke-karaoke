@@ -786,11 +786,11 @@ export function KaraokeSessionProvider({ children }) {
   }, [])
 
   const loadPastSessions = useCallback(async () => {
-    if (!barId) return []
+    if (!barId && !workspaceId) return []
     const { data: sessions } = await supabase
       .from('sessions')
       .select('*')
-      .eq('bar_id', barId)
+      .eq(barId ? 'bar_id' : 'workspace_id', barId || workspaceId)
       .eq('status', 'closed')
       .order('started_at', { ascending: false })
       .limit(20)
@@ -819,7 +819,7 @@ export function KaraokeSessionProvider({ children }) {
       })
     }
     return results
-  }, [barId])
+  }, [barId, workspaceId])
 
   const addToQueue = useCallback(
     async (entry) => {

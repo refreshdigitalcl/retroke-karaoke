@@ -2,15 +2,6 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-}
-
 export default function SignupPage() {
   var auth = useAuth()
 
@@ -48,11 +39,13 @@ export default function SignupPage() {
     if (params.get('error') === 'pago_fallido') {
       setError('El pago no se completo. Puedes intentar de nuevo.')
     }
-    if (!planId) return
+    // Un solo servicio: Retroke Pro (compra unica), o la cuenta gratis para
+    // probar. Cualquier link antiguo con ?plan=<id> cae en Pro.
     supabase
       .from('plans')
       .select('*')
-      .eq('id', planId)
+      .eq('workspace_type', 'HOME')
+      .eq('code', planId === 'gratis' ? 'FREE' : 'PRO')
       .single()
       .then(function (result) {
         if (result.data) setPlan(result.data)
@@ -62,7 +55,7 @@ export default function SignupPage() {
   function handleSubmit(e) {
     e.preventDefault()
     if (!plan) {
-      setError('No se selecciono ningun plan. Vuelve a la pagina de precios.')
+      setError('No se selecciono ningun plan. Recarga la página e intenta de nuevo.')
       return
     }
     setStatus('creating')
@@ -79,14 +72,13 @@ export default function SignupPage() {
           throw new Error('Ese correo ya tiene una cuenta en Retroke. Inicia sesion en vez de registrarte de nuevo.')
         }
 
-        var slug = slugify(name) + '-' + Math.random().toString(36).slice(2, 6)
-
         return supabase
           .from('workspaces')
           .insert({
             name: name,
             type: plan.workspace_type,
-            plan: plan.code,
+            // Nunca PRO antes de pagar: lo activa webhook-mercadopago.js.
+            plan: 'FREE',
             status: 'ACTIVE',
             owner_id: userId
           })
@@ -103,30 +95,6 @@ export default function SignupPage() {
             }).then(function (memberResult) {
               if (memberResult.error) throw new Error('No se pudo vincular tu cuenta al workspace: ' + memberResult.error.message)
             })
-
-            if (plan.workspace_type === 'BAR') {
-              chain = chain.then(function () {
-                return supabase
-                  .from('bars')
-                  .insert({
-                    name: name,
-                    slug: slug,
-                    workspace_id: workspace.id,
-                    is_active: true
-                  })
-                  .select()
-                  .single()
-                  .then(function (barResult) {
-                    if (barResult.error) throw new Error('No se pudo crear el bar: ' + barResult.error.message)
-                    return supabase
-                      .from('bar_members')
-                      .insert({ bar_id: barResult.data.id, user_id: userId, role: 'OWNER' })
-                      .then(function (memberResult) {
-                        if (memberResult.error) throw new Error('No se pudo vincular tu cuenta al bar: ' + memberResult.error.message)
-                      })
-                  })
-              })
-            }
 
             return chain.then(function () {
               return supabase
@@ -192,13 +160,12 @@ export default function SignupPage() {
         <h1 className="text-2xl font-extrabold text-white mb-1">Crea tu cuenta</h1>
         {plan ? (
           <p className="text-sm mb-6" style={{ color: '#7ED957' }}>
-            Plan seleccionado: <strong>{plan.name}</strong>
-            {plan.price_monthly > 0 ? ' — $' + Number(plan.price_monthly).toLocaleString('es-CL') + '/mes' : ' — Gratis'}
-            {plan.trial_days > 0 ? ' (con ' + plan.trial_days + ' dias de prueba)' : ''}
+            <strong>{plan.price_monthly > 0 ? 'Retroke Pro' : 'Cuenta gratis'}</strong>
+            {plan.price_monthly > 0 ? ' — $' + Number(plan.price_monthly).toLocaleString('es-CL') + ', pago único' : ''}
           </p>
         ) : (
           <p className="text-sm mb-6 text-neutral-400">
-            Ve a la <a href="/precios" className="underline">pagina de precios</a> para elegir un plan primero.
+            Cargando...
           </p>
         )}
 
@@ -212,14 +179,14 @@ export default function SignupPage() {
               className="inline-block h-11 px-6 rounded-xl font-bold text-white leading-[44px]"
               style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
             >
-              Ir a mi panel
+              Ir a Karaoke DJ
             </a>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <input
               type="text"
-              placeholder="Nombre de tu bar, sala o marca"
+              placeholder="Nombre de tu karaoke"
               value={name}
               onChange={function (e) { setName(e.target.value) }}
               required

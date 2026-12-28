@@ -5,6 +5,8 @@
 // RLS de la tabla follows ya lo exige del lado del servidor -- esto es
 // solo para no mostrar botones que van a fallar.
 
+import { WORLD_ENABLED } from './features.js'
+
 export async function createFollow(supabase, followerId, followingId) {
   try {
     const { error } = await supabase.from('follows').insert({
@@ -46,6 +48,8 @@ export async function loadFollowingIds(supabase, participantId) {
 }
 
 export async function loadFollowCounts(supabase, participantId) {
+  // Sin World no hay seguidores que mostrar: null oculta ese bloque.
+  if (!WORLD_ENABLED) return null
   try {
     const [followersRes, followingRes] = await Promise.all([
       supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_participant_id', participantId),

@@ -14,6 +14,7 @@ import { loadFollowCounts } from '../lib/follows'
 import ShareResultCard from '../components/ShareResultCard'
 import ShareButton from '../components/share/ShareButton'
 import RetroNeonBg from '../components/RetroNeonBg'
+import SimilarTrackSearch from '../components/SimilarTrackSearch'
 
 const AVATARS = ['🔥', '🦄', '👽', '🐸', '🎤', '🐙', '⭐', '👑', '🍄', '🌊', '🎸', '🦋']
 
@@ -1089,6 +1090,16 @@ export default function RegisterForm() {
   var youtubeUrl = youtubeState[0]
   var setYoutubeUrl = youtubeState[1]
 
+  // Titulo del video elegido en el buscador (null si se pego un link a mano).
+  var pickedVideoState = useState(null)
+  var pickedVideo = pickedVideoState[0]
+  var setPickedVideo = pickedVideoState[1]
+
+  function clearPickedVideo() {
+    setPickedVideo(null)
+    setYoutubeUrl('')
+  }
+
   var photoState = useState('')
   var photo = photoState[0]
   var setPhoto = photoState[1]
@@ -1662,8 +1673,8 @@ export default function RegisterForm() {
             Se llegó al límite de {HOME_FREE_PARTICIPANT_LIMIT} participantes
           </p>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            El plan Home Free permite hasta {HOME_FREE_PARTICIPANT_LIMIT} personas por sesión. Pídele al anfitrión
-            que suba a Home PRO para participantes ilimitados.
+            La cuenta gratis permite hasta {HOME_FREE_PARTICIPANT_LIMIT} personas por sesión. Pídele al anfitrión
+            que active Retroke Pro para participantes ilimitados.
           </p>
         </div>
       </div>
@@ -1931,7 +1942,11 @@ export default function RegisterForm() {
         <input
           type="text"
           value={song}
-          onChange={function (e) { setSong(e.target.value) }}
+          onChange={function (e) {
+            setSong(e.target.value)
+            // Si cambia la cancion, el video elegido antes ya no corresponde.
+            if (pickedVideo) clearPickedVideo()
+          }}
           placeholder="Ej: Bohemian Rhapsody"
           required
           className="w-full h-11 rounded-lg px-3 border outline-none"
@@ -2001,17 +2016,38 @@ export default function RegisterForm() {
           <div className="mb-4" />
         )}
 
-        <label className="text-sm block mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-          Link de tu video karaoke en YouTube (opcional)
-        </label>
-        <input
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Elige tu video de karaoke (opcional)
+        </p>
+        {pickedVideo ? (
+          <div className="flex items-center gap-3 mt-3 rounded-lg border p-2" style={{ borderColor: 'var(--accent-green)', background: 'var(--bg-card-alt)' }}>
+            {pickedVideo.thumbnail && <img src={pickedVideo.thumbnail} alt="" className="w-20 rounded shrink-0" />}
+            <p className="text-xs flex-1 min-w-0 line-clamp-2" style={{ color: 'var(--text-primary)' }}>{pickedVideo.title}</p>
+            <button type="button" onClick={clearPickedVideo} className="text-xs underline shrink-0 p-2" style={{ color: 'var(--text-secondary)' }}>
+              Cambiar
+            </button>
+          </div>
+        ) : (
+          <SimilarTrackSearch
+            query={detectedArtist ? song + ' ' + detectedArtist : song}
+            onSelect={function (url, videoId, item) {
+              setYoutubeUrl(url)
+              setPickedVideo(item)
+            }}
+          />
+        )}
+        {!pickedVideo && <label htmlFor="youtube-url" className="text-xs block mt-4 mb-1.5" style={{ color: 'var(--text-muted)' }}>
+          O pega un link de YouTube
+        </label>}
+        {!pickedVideo && <input
+          id="youtube-url"
           type="url"
           value={youtubeUrl}
           onChange={function (e) { setYoutubeUrl(e.target.value) }}
           placeholder="https://youtube.com/watch?v=..."
           className="w-full h-11 rounded-lg px-3 border outline-none"
           style={{ background: 'var(--bg-card-alt)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
-        />
+        />}
         {youtubeUrl.trim() && parseYoutubeId(youtubeUrl) && (
           <p className="text-xs mt-1.5 mb-5" style={{ color: 'var(--accent-green)' }}>
             ✓ Video reconocido, se usara para tu presentacion

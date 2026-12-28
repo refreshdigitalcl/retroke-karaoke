@@ -174,7 +174,7 @@ export default function RateForm() {
                 <span className="text-3xl">🔒</span>
                 <p className="text-sm font-bold text-white">Funcion PRO</p>
                 <p className="text-xs leading-tight" style={{ color: 'var(--text-muted, #aaa)' }}>
-                  Adquiere el plan PRO o Premium para poder acompañar tu nota con una frase
+                  Pídele al anfitrión que active Retroke Pro para poder acompañar tu nota con una frase
                 </p>
               </div>
             </div>

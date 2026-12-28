@@ -83,13 +83,11 @@ export default async function handler(req, res) {
     })
 
     if (payment.status === 'approved') {
-      var renewsAt = new Date()
-      renewsAt.setDate(renewsAt.getDate() + 30)
+      // Compra unica: Pro no vence. check-expirations.js solo corta filas con
+      // expires_at en el pasado, asi que null las deja fuera para siempre.
 
-      // OJO: en el alta normal (SignupPage.jsx) workspaces.plan ya queda
-      // en 'PRO' desde que se crea el workspace (antes de pagar) -- por
-      // eso historicamente este webhook solo necesitaba extender
-      // expires_at, nunca tocar el plan. Pero desde que existe el flujo
+      // OJO: SignupPage.jsx crea la cuenta en FREE y es este webhook el que
+      // la pasa a PRO cuando el pago se aprueba. Ademas existe el flujo
       // de "renovar" una suscripcion vencida (check-expirations.js baja
       // workspaces.plan a 'FREE' y subscriptions.plan_id al plan FREE
       // cuando vence), un pago aprobado sobre una suscripcion en ese
@@ -114,8 +112,8 @@ export default async function handler(req, res) {
         status: 'active',
         provider: 'mercadopago',
         provider_ref: String(payment.id),
-        renews_at: renewsAt.toISOString(),
-        expires_at: renewsAt.toISOString(),
+        renews_at: null,
+        expires_at: null,
         updated_at: new Date().toISOString()
       }
       if (proPlanId) subUpdate.plan_id = proPlanId

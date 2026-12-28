@@ -132,27 +132,28 @@ function CountUp(props) {
 }
 
 var STEPS = [
-  { n: '01', title: 'Escanear', desc: 'Cada mesa accede desde su propio teléfono, sin instalar nada.' },
+  { n: '01', title: 'Escanear', desc: 'Cada invitado entra desde su propio teléfono, sin instalar nada.' },
   { n: '02', title: 'Registrar', desc: 'El cantante elige su canción y entra a la cola en segundos.' },
   { n: '03', title: 'Interpretar', desc: 'La pantalla principal guía la presentación en tiempo real.' },
   { n: '04', title: 'Participar', desc: 'El público reacciona y califica desde el mismo dispositivo.' }
 ]
 
+// Un solo servicio, tres lugares donde usarlo (no son planes distintos).
 var MODES = [
   {
-    name: 'Bar', accent: '#E8336B', bg: '/landing/bg-bar.jpg',
-    desc: 'Para locales que operan karaoke de forma regular y necesitan control sobre múltiples puntos de atención.',
-    points: ['Panel de operación en vivo', 'Gestión de múltiples locales', 'Estadísticas por sesión', 'Identidad de marca propia', 'Reacciones del público en vivo', 'Cola de cantantes sin límite', 'Retroke Live: transmite el show a Retroke World']
+    name: 'En casa', accent: '#4F8AE8', bg: '/landing/bg-home.jpg',
+    desc: 'Abre Retroke en la tele y tus amigos se suman desde su celular.',
+    points: ['El teléfono es el micrófono', 'Ideal para cumpleaños y juntas', 'Funciona desde el navegador']
   },
   {
-    name: 'DJ', accent: '#8B5CF6', bg: '/landing/bg-dj.jpg',
-    desc: 'Para animadores y operadores que trabajan en distintos eventos y necesitan un sistema que los acompañe.',
-    points: ['Configuración portátil', 'Control total del evento', 'Calificación en tiempo real', 'Sin instalación en el local', 'Funciona en cualquier notebook', 'Imagen profesional frente al cliente', 'Retroke Live: transmite tus eventos a Retroke World']
+    name: 'En tu evento', accent: '#8B5CF6', bg: '/landing/bg-dj.jpg',
+    desc: 'Llévalo a cualquier lugar con un notebook y una pantalla.',
+    points: ['Controlas la cola desde Karaoke DJ', 'Buscas entre 20 videos por canción', 'El público vota en tiempo real']
   },
   {
-    name: 'Home', accent: '#4F8AE8', bg: '/landing/bg-home.jpg',
-    desc: 'Para uso doméstico: convierte cualquier televisor en un escenario, sin equipos adicionales.',
-    points: ['Funciona desde el navegador', 'El teléfono es el micrófono', 'Sin límite de invitados', 'Análisis vocal — próximamente', 'Ideal para cumpleaños y juntas', 'Sin costo para comenzar', 'Retroke Live: transmite tu fiesta a Retroke World']
+    name: 'En tu local', accent: '#E8336B', bg: '/landing/bg-bar.jpg',
+    desc: 'Una noche de karaoke completa, manejada por una sola persona.',
+    points: ['Invitados sin límite con Pro', 'Tu logo en la pantalla', 'Estadísticas de cada noche']
   }
 ]
 
@@ -193,13 +194,12 @@ export default function LandingPage() {
           </a>
           <div className="r-nav-links">
             <a href="#producto">Producto</a>
-            <a href="#modos">Modalidades</a>
+            <a href="#modos">Dónde usarlo</a>
             <a href="#confianza">Confianza</a>
-            <a href="#planes">Planes</a>
-            <a href="/world">Retroke World</a>
+            <a href="#planes">Precio</a>
           </div>
           <div className="r-nav-actions">
-            <a href="/dj" className="r-link-btn">Iniciar sesión</a>
+            <a href="/dj" className="r-link-btn">Karaoke DJ</a>
             <a href="/precios" className="r-btn r-btn-primary small">Comenzar</a>
             <a href="/downloads/retroke.apk" download className="apk-nav-btn" title="Descargar la app de Retroke para Android">
               <img src="/landing/retroke-mic-icon.png" alt="" className="apk-nav-icon" />
@@ -213,11 +213,10 @@ export default function LandingPage() {
         {menuOpen && (
           <div className="r-nav-mobile">
             <a href="#producto" onClick={function () { setMenuOpen(false) }}>Producto</a>
-            <a href="#modos" onClick={function () { setMenuOpen(false) }}>Modalidades</a>
+            <a href="#modos" onClick={function () { setMenuOpen(false) }}>Dónde usarlo</a>
             <a href="#confianza" onClick={function () { setMenuOpen(false) }}>Confianza</a>
-            <a href="#planes" onClick={function () { setMenuOpen(false) }}>Planes</a>
-            <a href="/world" onClick={function () { setMenuOpen(false) }}>Retroke World</a>
-            <a href="/dj" className="r-link-btn">Iniciar sesión</a>
+            <a href="#planes" onClick={function () { setMenuOpen(false) }}>Precio</a>
+            <a href="/dj" className="r-link-btn">Karaoke DJ</a>
             <a href="/precios" className="r-btn r-btn-primary">Comenzar</a>
             <a href="/downloads/retroke.apk" download className="apk-nav-btn" title="Descargar la app de Retroke para Android">
               <img src="/landing/retroke-mic-icon.png" alt="" className="apk-nav-icon" />
@@ -260,18 +259,18 @@ export default function LandingPage() {
         <div className="r-hero-inner">
           <p className="r-eyebrow">Plataforma de entretenimiento en vivo</p>
           <h1 className="r-hero-title">
-            Todos tienen un lugar en el escenario.
+            Tú controlas el karaoke. Todos cantan.
           </h1>
           <p className="r-hero-sub">
-            Retroke coordina la cola, el escenario y la audiencia en tiempo real,
-            en una sola plataforma que funciona desde cualquier navegador.
+            Abre tu sala, comparte el QR y maneja la noche desde Karaoke DJ. Tus
+            invitados cantan, ven sus resultados y los comparten en Instagram.
           </p>
           <div className="r-hero-ctas">
             <a href="/precios" className="r-btn r-btn-primary large">Comenzar ahora</a>
             <a href="#producto" className="r-btn r-btn-secondary large">Ver cómo funciona</a>
           </div>
           <div className="r-hero-stats">
-            <div><strong><CountUp target={3} /></strong><span>Modalidades de uso</span></div>
+            <div><strong>1</strong><span>Solo pago</span></div>
             <div className="r-stat-divider" />
             <div><strong><CountUp target={100} suffix="%" /></strong><span>Basado en navegador</span></div>
             <div className="r-stat-divider" />
@@ -345,8 +344,8 @@ export default function LandingPage() {
       <section className="r-section" id="modos">
         <Reveal>
           <div className="r-section-inner">
-            <p className="r-kicker center">Para quién está pensado</p>
-            <h2 className="r-h2 center">Tres modalidades, un mismo sistema.</h2>
+            <p className="r-kicker center">Dónde usarlo</p>
+            <h2 className="r-h2 center">Un solo Retroke, donde quieras cantar.</h2>
             <div className="r-modes">
               {MODES.map(function (m) {
                 return (
@@ -363,7 +362,6 @@ export default function LandingPage() {
                       <ul className="r-mode-points">
                         {m.points.map(function (p) { return <li key={p}>{p}</li> })}
                       </ul>
-                      <a href="/precios" className="r-mode-link">Ver planes para {m.name} →</a>
                     </div>
                   </div>
                 )
@@ -391,7 +389,7 @@ export default function LandingPage() {
               <p className="r-p">
                 Mientras alguien canta, la audiencia califica y reacciona desde su
                 propio teléfono. El resultado queda registrado al instante, y cada
-                sesión acumula estadísticas propias — sin que el operador tenga que
+                sesión acumula estadísticas propias — sin que tengas que
                 gestionar nada manualmente.
               </p>
             </div>
@@ -433,13 +431,13 @@ export default function LandingPage() {
         <span className="r-disco-dot dd4" aria-hidden="true" />
         <Reveal>
           <div className="r-section-inner center-text">
-            <p className="r-kicker center">Planes</p>
-            <h2 className="r-h2 center">Una solución para cada forma de vivir Retroke.</h2>
+            <p className="r-kicker center">Precio</p>
+            <h2 className="r-h2 center">Una sola compra y tienes todo.</h2>
             <p className="r-p center-p">
-              Desde reuniones en casa hasta operaciones profesionales en bares y eventos,
-              encuentre el plan ideal para cada experiencia.
+              Pagas una vez, activas las funciones Pro e invitas a quien quieras.
+              También puedes probarlo gratis.
             </p>
-            <a href="/precios" className="r-btn r-btn-primary large">Ver planes y precios</a>
+            <a href="/precios" className="r-btn r-btn-primary large">Ver precio</a>
           </div>
         </Reveal>
       </section>
@@ -497,13 +495,12 @@ export default function LandingPage() {
           </a>
           <nav className="r-footer-links">
             <a href="#producto">Producto</a>
-            <a href="#modos">Modalidades</a>
+            <a href="#modos">Dónde usarlo</a>
             <a href="#confianza">Confianza</a>
-            <a href="#planes">Planes</a>
-            <a href="/world">Retroke World</a>
+            <a href="#planes">Precio</a>
           </nav>
           <div className="r-footer-actions">
-            <a href="/dj" className="r-link-btn">Iniciar sesión</a>
+            <a href="/dj" className="r-link-btn">Karaoke DJ</a>
             <a href="/precios" className="r-btn r-btn-primary small">Comenzar</a>
           </div>
         </div>

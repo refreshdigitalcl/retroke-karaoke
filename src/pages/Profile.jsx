@@ -15,6 +15,7 @@ import RetrokeSection from '../components/retroke/RetrokeSection'
 import RetrokeScore from '../components/retroke/RetrokeScore'
 import RetrokeIcon from '../components/retroke/RetrokeIcon'
 import { RETROKE_STYLES } from '../components/retroke/retrokeStyles'
+import { WORLD_ENABLED } from '../lib/features'
 
 // Misma tecnica que resizeToSquareJpeg en RegisterForm.jsx (PNG en vez de
 // JPEG a proposito: algunos Smart TV con Chrome embebido decodifican mal el
@@ -117,11 +118,11 @@ export default function Profile() {
           supabase.from('achievements').select('*').order('sort_order', { ascending: true }),
           supabase.from('participant_achievements').select('achievement_code, unlocked_at').eq('participant_id', p.id),
           supabase.from('performances').select('id, song, artist_name, artwork_url, nota_final, vocal_score, created_at').eq('participant_id', p.id).order('created_at', { ascending: false }).limit(50),
-          loadReceivedChallenges(supabase, p.id),
+          WORLD_ENABLED ? loadReceivedChallenges(supabase, p.id) : [],
           loadFollowCounts(supabase, p.id),
-          loadFollowingList(supabase, p.id),
-          loadFollowersList(supabase, p.id),
-          loadStatuses(supabase, p.id, p.id)
+          WORLD_ENABLED ? loadFollowingList(supabase, p.id) : [],
+          WORLD_ENABLED ? loadFollowersList(supabase, p.id) : [],
+          WORLD_ENABLED ? loadStatuses(supabase, p.id, p.id) : []
         ]).then(function (results) {
           var statsResult = results[0]
           var achievementsResult = results[1]
@@ -400,15 +401,15 @@ export default function Profile() {
       `}</style>
 
       <div className="profile-wrap">
-        <Link to="/world" className="profile-banner profile-banner-world">
+        {WORLD_ENABLED && <Link to="/world" className="profile-banner profile-banner-world">
           <span className="profile-banner-text">
             <RetrokeIcon name="globe" size={15} />
             Retroke World — rankings, desafíos y quién está cantando ahora
           </span>
           <span style={{ fontSize: 13, color: 'var(--rk-yellow)' }}>→</span>
-        </Link>
+        </Link>}
 
-        {pendingChallengeCount > 0 && (
+        {WORLD_ENABLED && pendingChallengeCount > 0 && (
           <Link to="/desafios" className="profile-banner profile-banner-challenge">
             <span className="profile-banner-text">
               <RetrokeIcon name="fire" size={15} glow />
@@ -451,7 +452,7 @@ export default function Profile() {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--rk-text-soft)' }}>
                   <RetrokeIcon name="medal" size={13} /> {levelInfo.name}
                 </span>
-                {rank && (
+                {WORLD_ENABLED && rank && (
                   <span
                     style={{
                       fontSize: 11.5,
@@ -466,7 +467,7 @@ export default function Profile() {
                     #{rank.rank} de {rank.total} en Retroke
                   </span>
                 )}
-                {rank && (
+                {WORLD_ENABLED && rank && (
                   <button
                     type="button"
                     onClick={function () { setShareModal({ type: 'rank' }) }}
@@ -513,10 +514,10 @@ export default function Profile() {
                     rel="noreferrer"
                     style={{ color: 'var(--rk-yellow)' }}
                   >
-                    @{participant.instagram_handle} · visible en tu perfil público
+                    @{participant.instagram_handle}{WORLD_ENABLED ? ' · visible en tu perfil público' : ''}
                   </a>
                 ) : participant.instagram_handle ? (
-                  '@' + participant.instagram_handle + ' · oculto de tu perfil público'
+                  '@' + participant.instagram_handle + (WORLD_ENABLED ? ' · oculto de tu perfil público' : '')
                 ) : (
                   'No has agregado tu Instagram todavía (opcional).'
                 )}
@@ -534,14 +535,14 @@ export default function Profile() {
                 placeholder="tu_usuario"
                 autoFocus
               />
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--rk-text-soft)' }}>
+              {WORLD_ENABLED && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--rk-text-soft)' }}>
                 <input
                   type="checkbox"
                   checked={showInstagramDraft}
                   onChange={function (e) { setShowInstagramDraft(e.target.checked) }}
                 />
                 Mostrar en mi perfil público (apagado por defecto)
-              </label>
+              </label>}
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={saveInstagram} disabled={savingInstagram} style={{ color: 'var(--rk-yellow)', fontWeight: 700 }}>
                   {savingInstagram ? 'Guardando…' : 'Guardar'}
@@ -592,7 +593,7 @@ export default function Profile() {
           </div>
         )}
 
-        {authUser && (
+        {WORLD_ENABLED && authUser && (
           <RetrokeSection accent="purple" eyebrow="Comunidad" title={<><RetrokeIcon name="chat" size={16} glow /> Tus estados</>}>
             <textarea
               className="profile-status-input"
@@ -724,7 +725,7 @@ export default function Profile() {
           })}
         </RetrokeSection>
 
-        <RetrokeSection accent="green" eyebrow="Red" title={<><RetrokeIcon name="users" size={16} glow /> Comunidad</>}>
+        {WORLD_ENABLED && <RetrokeSection accent="green" eyebrow="Red" title={<><RetrokeIcon name="users" size={16} glow /> Comunidad</>}>
           <div className="profile-follow-subtitle">Sigues a</div>
           {followingList === null && <div style={{ fontSize: 13, color: 'var(--rk-text-faint)' }}>Cargando…</div>}
           {followingList !== null && followingList.length === 0 && (
@@ -762,7 +763,7 @@ export default function Profile() {
               })}
             </div>
           )}
-        </RetrokeSection>
+        </RetrokeSection>}
 
         <Link to={backToRegistroHref} className="text-center text-sm underline" style={{ color: 'var(--rk-text-soft)' }}>
           Volver a Retroke — inscríbete para cantar

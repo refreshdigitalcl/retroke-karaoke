@@ -3,6 +3,7 @@ import { useKaraokeSession } from '../contexts/KaraokeSessionContext'
 import { useAuth } from '../contexts/AuthContext'
 import { checkYoutubeEmbeddable } from '../components/YouTubePlayer'
 import SimilarTrackSearch from '../components/SimilarTrackSearch'
+import { WORLD_ENABLED } from '../lib/features'
 import WorkspaceSelector, { useMyBars } from '../components/WorkspaceSelector'
 import ThemeToggle from '../components/ThemeToggle'
 import DjLiveModule from '../components/live/DjLiveModule'
@@ -346,7 +347,7 @@ function LoginGate() {
     <div className="min-h-screen flex items-center justify-center px-6" style={{ background: 'var(--bg-page)' }}>
       <div className="max-w-sm w-full rounded-3xl border p-8 text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}>
         <p className="text-lg font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-          Panel del DJ
+          KARAOKE DJ
         </p>
         <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
           Ingresa tu correo para recibir tu link de acceso
@@ -380,6 +381,34 @@ function LoginGate() {
           </form>
         )}
       </div>
+    </div>
+  )
+}
+
+// Compra unica de Retroke Pro. Se muestra a toda cuenta gratis, tambien
+// cuando la prueba de 24 horas ya se uso o el pago quedo a medias.
+function BuyProCard(props) {
+  return (
+    <div
+      className="relative z-10 rounded-2xl p-5 mb-6 flex items-center justify-between flex-wrap gap-3 text-left"
+      style={{ background: 'rgba(244,208,63,0.08)', border: '1px solid rgba(244,208,63,0.5)' }}
+    >
+      <div>
+        <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Activa Retroke Pro</p>
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Un solo pago, invitados ilimitados y todas las funciones.
+        </p>
+        {props.error && <p className="text-xs mt-1" style={{ color: 'var(--accent-magenta)' }}>{props.error}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={props.onBuy}
+        disabled={props.loading}
+        className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
+        style={{ background: 'var(--accent-magenta)' }}
+      >
+        {props.loading ? 'Cargando...' : 'Activar Pro'}
+      </button>
     </div>
   )
 }
@@ -490,8 +519,8 @@ function StartSessionGate(props) {
           </p>
           <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
             {hadProBefore
-              ? 'Tu suscripción PRO venció. Renuévala para eventos ilimitados, o espera al próximo mes para seguir usando el plan gratis.'
-              : 'El plan DJ Free incluye ' + DJ_FREE_MONTHLY_LIMIT + ' eventos al mes. Sube a DJ PRO para eventos ilimitados, o espera al próximo mes para seguir usando el plan gratis.'}
+              ? 'Tu acceso Pro terminó. Actívalo con un pago único para tener eventos ilimitados, o espera al próximo mes para seguir gratis.'
+              : 'Tu cuenta gratis incluye ' + DJ_FREE_MONTHLY_LIMIT + ' eventos al mes. Activa Retroke Pro para eventos ilimitados, o espera al próximo mes para seguir usando el plan gratis.'}
           </p>
 
           {hadProBefore ? (
@@ -502,7 +531,7 @@ function StartSessionGate(props) {
               className="inline-flex items-center justify-center w-full h-12 rounded-xl font-bold text-white disabled:opacity-60"
               style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
             >
-              {renewLoading ? 'Redirigiendo a Mercado Pago...' : '🔄 Renovar suscripción PRO'}
+              {renewLoading ? 'Redirigiendo a Mercado Pago...' : '⭐ Activar Retroke Pro'}
             </button>
           ) : (
             <a
@@ -510,7 +539,7 @@ function StartSessionGate(props) {
               className="inline-flex items-center justify-center w-full h-12 rounded-xl font-bold text-white"
               style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
             >
-              ⭐ Ver plan DJ PRO
+              ⭐ Activar Retroke Pro
             </a>
           )}
 
@@ -547,6 +576,10 @@ function StartSessionGate(props) {
           <p className="text-xs mb-4 font-medium" style={{ color: 'var(--accent-yellow)' }}>
             Evento {monthlyCount + 1} de {DJ_FREE_MONTHLY_LIMIT} este mes en el plan Free
           </p>
+        )}
+
+        {workspacePlan === 'FREE' && subExpiry && (
+          <BuyProCard onBuy={onRenew} loading={renewLoading} error={renewError} />
         )}
 
         <form onSubmit={handleStart}>
@@ -913,40 +946,22 @@ function DjPanelInner() {
     loadSubscription()
   }, [workspaceId])
 
+  // La prueba la activa la base (start_pro_trial): valida que seas el dueño y
+  // que no la hayas usado antes. El navegador no puede cambiar el plan.
   function startProTrial() {
-    if (!subExpiry || !workspaceId || !workspaceType) return
+    if (!workspaceId) return
     setStartingTrial(true)
+    setRenewError('')
     supabase
-      .from('plans')
-      .select('id')
-      .eq('workspace_type', workspaceType)
-      .eq('code', 'PRO')
-      .maybeSingle()
-      .then(function (planResult) {
-        var proPlan = planResult.data
-        if (!proPlan) throw new Error('No se encontro el plan PRO para este tipo')
-        var expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-        return supabase
-          .from('subscriptions')
-          .update({
-            plan_id: proPlan.id,
-            status: 'trial',
-            expires_at: expiresAt,
-            trial_used: true,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', subExpiry.id)
-          .then(function () {
-            return supabase.from('workspaces').update({ plan: 'PRO' }).eq('id', workspaceId)
-          })
-      })
-      .then(function () {
-        setStartingTrial(false)
-        loadSubscription()
+      .rpc('start_pro_trial', { ws_id: workspaceId })
+      .then(function (result) {
+        if (result.error) throw result.error
         window.location.reload()
       })
-      .catch(function () {
+      .catch(function (err) {
         setStartingTrial(false)
+        // P0001 = motivo escrito por nosotros en la funcion, apto para mostrar.
+        setRenewError(err && err.code === 'P0001' ? err.message : 'No se pudo activar la prueba. Intenta de nuevo en unos minutos.')
       })
   }
 
@@ -1259,7 +1274,8 @@ function DjPanelInner() {
     return (
       <div className="min-h-screen flex items-center justify-center px-6 text-center" style={{ background: 'var(--bg-page)' }}>
         <p style={{ color: 'var(--text-secondary)' }}>
-          Tu cuenta no esta asignada a ningun bar todavia. Pide al administrador que te agregue.
+          Este correo todavía no tiene un karaoke creado.{' '}
+          <a href="/comenzar?plan=gratis" className="underline" style={{ color: 'var(--accent-yellow)' }}>Crea el tuyo gratis</a>
         </p>
       </div>
     )
@@ -1404,7 +1420,7 @@ function DjPanelInner() {
             )}
           </div>
           <p className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
-            Panel del DJ
+            KARAOKE DJ
           </p>
           </div>
         </div>
@@ -1428,7 +1444,7 @@ function DjPanelInner() {
           >
             🖥️ Sala de espera
           </button>
-          {session.hasFeature('retroke_live') && (
+          {WORLD_ENABLED && session.hasFeature('retroke_live') && (
             <button
               onClick={function () { setShowLive(!showLive) }}
               className="text-sm px-3 py-2 min-h-9 rounded-lg font-medium text-white leading-tight text-center flex items-center gap-1.5"
@@ -1490,7 +1506,7 @@ function DjPanelInner() {
         </div>
       </header>
 
-      {session.hasFeature('retroke_live') && (
+      {WORLD_ENABLED && session.hasFeature('retroke_live') && (
         <DjLiveModule
           barId={currentBarId}
           workspaceId={currentWorkspaceId}
@@ -1613,6 +1629,10 @@ function DjPanelInner() {
         </div>
       )}
 
+      {workspacePlan === 'FREE' && subExpiry && (
+        <BuyProCard onBuy={upgradeToRealPro} loading={startingTrial} error={renewError} />
+      )}
+
       {subExpiry && subExpiry.status === 'trial' && (function () {
         var days = Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
         var hoursLeft = Math.max(0, Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60)))
@@ -1633,7 +1653,7 @@ function DjPanelInner() {
               className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
               style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
             >
-              {startingTrial ? 'Cargando...' : 'Quedarme en PRO'}
+              {startingTrial ? 'Cargando...' : 'Quedarme con Pro'}
             </button>
           </div>
         )
@@ -1934,7 +1954,7 @@ function DjPanelInner() {
           >
             <div>
               <p className="text-xs uppercase tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>
-                Estado de tu suscripcion
+                Tu cuenta
               </p>
               <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
                 Plan {planWord}

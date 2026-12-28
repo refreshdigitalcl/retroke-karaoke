@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import RetrokeIcon from './retroke/RetrokeIcon'
+import { WORLD_ENABLED } from '../lib/features'
 
 // RetrokeNavbar -- navegacion global compartida (rediseño maestro, "pantalla
 // de seleccion + navegacion global"). Reemplaza el <nav> que antes vivia
@@ -20,8 +21,8 @@ import RetrokeIcon from './retroke/RetrokeIcon'
 
 var DEFAULT_LINKS = [
   { key: 'inicio', label: 'Inicio', href: '/inicio' },
-  { key: 'world', label: 'Retroke World', href: '/world', pulse: true },
-  { key: 'precios', label: 'Planes y precios', href: '/precios' }
+  ...(WORLD_ENABLED ? [{ key: 'world', label: 'Retroke World', href: '/world', pulse: true }] : []),
+  { key: 'precios', label: 'Precio', href: '/precios' }
 ]
 
 function useScrolled(threshold) {

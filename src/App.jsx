@@ -1,9 +1,10 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { KaraokeSessionProvider } from './contexts/KaraokeSessionContext'
 import { AuthProvider } from './contexts/AuthContext'
+import { WORLD_ENABLED } from './lib/features'
 
 // Fase 17 ("Performance"): estas cinco son el flujo de karaoke EN VIVO --
 // la pantalla del bar y lo que ve el celular del cantante/publico durante
@@ -30,6 +31,12 @@ const World = lazy(() => import('./pages/World'))
 const Escenario = lazy(() => import('./pages/Escenario'))
 const PublicProfile = lazy(() => import('./pages/PublicProfile'))
 const LiveViewerPage = lazy(() => import('./pages/LiveViewerPage'))
+
+// Con Retroke World en pausa, los links antiguos (compartidos, guardados)
+// llevan al inicio en vez de a una pagina en blanco.
+function worldPage(element) {
+  return WORLD_ENABLED ? element : <Navigate to="/inicio" replace />
+}
 
 function RouteFallback() {
   return (
@@ -63,7 +70,7 @@ export default function App() {
             {/* Lo que ve el público en su celular para calificar 5-10 */}
             <Route path="/calificar" element={<RateForm />} />
 
-            {/* Panel de control del DJ */}
+            {/* KARAOKE DJ: panel unico desde donde el dueño controla todo */}
             <Route path="/dj" element={<DjPanel />} />
 
             {/* Panel administrativo global de la plataforma */}
@@ -85,25 +92,25 @@ export default function App() {
             <Route path="/r/:performanceId" element={<SharePerformance />} />
 
             {/* Fase E.1: rankings locales/semanales */}
-            <Route path="/ranking" element={<Rankings />} />
+            <Route path="/ranking" element={worldPage(<Rankings />)} />
 
             {/* Fase E.2: desafios activos */}
-            <Route path="/desafios" element={<Challenges />} />
+            <Route path="/desafios" element={worldPage(<Challenges />)} />
 
             {/* Fase "comunidad": perfil propio del participante (historial, stats, logros) */}
             <Route path="/perfil" element={<Profile />} />
 
             {/* Retroke World: universo digital -- hero, live, ranking, desafios, escenarios */}
-            <Route path="/world" element={<World />} />
+            <Route path="/world" element={worldPage(<World />)} />
 
             {/* Fase 7: ficha publica de un escenario puntual (?bar=slug o ?ws=id) */}
-            <Route path="/escenario" element={<Escenario />} />
+            <Route path="/escenario" element={worldPage(<Escenario />)} />
 
             {/* Fase 8: perfil publico de lectura de cualquier participante (seguir, logros, historial) */}
-            <Route path="/u/:participantId" element={<PublicProfile />} />
+            <Route path="/u/:participantId" element={worldPage(<PublicProfile />)} />
 
             {/* Retroke Live: visor publico de una transmision (solo espectador, nunca cola) */}
-            <Route path="/vivo/:liveSessionId" element={<LiveViewerPage />} />
+            <Route path="/vivo/:liveSessionId" element={worldPage(<LiveViewerPage />)} />
           </Routes>
           </Suspense>
         </BrowserRouter>

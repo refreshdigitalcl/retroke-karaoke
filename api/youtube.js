@@ -31,7 +31,7 @@ async function handleSearch(req, res, apiKey) {
   try {
     var searchUrl =
       'https://www.googleapis.com/youtube/v3/search' +
-      '?part=snippet&type=video&maxResults=6' +
+      '?part=snippet&type=video&videoEmbeddable=true&maxResults=20' +
       '&q=' + encodeURIComponent(q) +
       '&key=' + apiKey +
       (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '')
@@ -50,6 +50,9 @@ async function handleSearch(req, res, apiKey) {
     }
 
     var data = await ytRes.json()
+    // La misma busqueda se responde desde el CDN de Vercel durante un dia, sin
+    // volver a gastar cuota de YouTube. Los errores nunca se guardan.
+    res.setHeader('Cache-Control', 'public, s-maxage=86400')
     if (!data.items || data.items.length === 0) {
       res.status(200).json({ items: [], nextPageToken: null })
       return

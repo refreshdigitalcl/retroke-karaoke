@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { searchSimilarVideos } from '../lib/videoSearch'
 
-var MAX_RESULTS = 12
+// YouTube cobra la misma cuota por pedir 6 que 20 resultados, asi que se
+// piden los 20 de una sola vez en lugar de ir paginando.
+var MAX_RESULTS = 20
 var SEARCH_TIMEOUT_MS = 8000
 
 // La búsqueda nunca debe dejar la UI colgada: si la promesa no responde
@@ -9,185 +11,140 @@ var SEARCH_TIMEOUT_MS = 8000
 // con un resultado vacío para que la pantalla pueda reaccionar.
 function withTimeout(promise, ms) {
   return new Promise(function (resolve) {
-    var settled = false
-    var timer = setTimeout(function () {
-      if (settled) return
-      settled = true
-      resolve({ items: [], nextPageToken: null })
-    }, ms)
+    var timer = setTimeout(function () { resolve({ items: [], error: 'timeout' }) }, ms)
     promise
       .then(function (data) {
-        if (settled) return
-        settled = true
         clearTimeout(timer)
-        resolve(data && data.items ? data : { items: [], nextPageToken: null })
+        resolve(data && data.items ? data : { items: [], error: 'upstream' })
       })
       .catch(function () {
-        if (settled) return
-        settled = true
         clearTimeout(timer)
-        resolve({ items: [], nextPageToken: null })
+        resolve({ items: [], error: 'upstream' })
       })
   })
 }
 
+var MESSAGES = {
+  empty: 'No encontramos videos. Prueba agregando el artista.',
+  failed: 'No pudimos buscar en YouTube. Revisa tu conexión e intenta de nuevo.',
+  quota: 'Se alcanzó el límite diario de búsquedas de YouTube. Puedes pegar el link, o intentar más tarde.'
+}
+
+// props:
+//   query: cancion con la que parte el buscador (editable)
+//   onSelect(url, videoId, item)
 export default function SimilarTrackSearch(props) {
-  var query = props.query
   var onSelect = props.onSelect
 
-  var statusState = useState('idle')
-  var status = statusState[0]
-  var setStatus = statusState[1]
+  var [text, setText] = useState(props.query || '')
+  var [status, setStatus] = useState('idle')
+  var [results, setResults] = useState([])
 
-  var resultsState = useState([])
-  var results = resultsState[0]
-  var setResults = resultsState[1]
+  // Numero de busqueda vigente: si llega tarde la respuesta de una busqueda
+  // anterior, se descarta en vez de pisar los resultados nuevos.
+  var searchIdRef = useRef(0)
 
-  var nextTokenRef = useRef(null)
-  var loadingMoreRef = useRef(false)
-  var scrollRef = useRef(null)
+  useEffect(function () {
+    searchIdRef.current++
+    setText(props.query || '')
+    setResults([])
+    setStatus('idle')
+  }, [props.query])
 
   function handleSearch() {
-    if (!query) {
-      setStatus('empty')
-      return
-    }
+    var clean = text.trim()
+    if (!clean) return
+    var searchId = ++searchIdRef.current
     setStatus('loading')
-    withTimeout(searchSimilarVideos(query + ' karaoke'), SEARCH_TIMEOUT_MS).then(function (data) {
-      var items = (data && data.items) || []
+    var fullQuery = /karaoke/i.test(clean) ? clean : clean + ' karaoke'
+    withTimeout(searchSimilarVideos(fullQuery), SEARCH_TIMEOUT_MS).then(function (data) {
+      if (searchId !== searchIdRef.current) return
+      var items = data.items.slice(0, MAX_RESULTS)
       setResults(items)
-      nextTokenRef.current = (data && data.nextPageToken) || null
-      if (data && data.error === 'quota') {
-        setStatus('quota')
-      } else {
-        setStatus(items.length > 0 ? 'done' : 'empty')
-      }
+      if (items.length > 0) setStatus('done')
+      else if (data.error === 'quota') setStatus('quota')
+      else setStatus(data.error ? 'failed' : 'empty')
     })
   }
 
-  function loadMore() {
-    if (loadingMoreRef.current) return
-    if (!nextTokenRef.current) return
-    if (results.length >= MAX_RESULTS) return
-    loadingMoreRef.current = true
-    withTimeout(searchSimilarVideos(query + ' karaoke', nextTokenRef.current), SEARCH_TIMEOUT_MS).then(function (data) {
-      var items = (data && data.items) || []
-      setResults(function (prev) {
-        var existingIds = prev.map(function (p) { return p.videoId })
-        var fresh = items.filter(function (item) { return existingIds.indexOf(item.videoId) === -1 })
-        return prev.concat(fresh).slice(0, MAX_RESULTS)
-      })
-      nextTokenRef.current = (data && data.nextPageToken) || null
-      loadingMoreRef.current = false
-    }).catch(function () {
-      loadingMoreRef.current = false
-    })
+  function handleKeyDown(e) {
+    // Este buscador tambien vive dentro del formulario de registro: Enter
+    // debe buscar, no enviar el formulario.
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    handleSearch()
   }
 
-  function handleScroll() {
-    var el = scrollRef.current
-    if (!el) return
-    var distanceFromEnd = el.scrollWidth - el.scrollLeft - el.clientWidth
-    if (distanceFromEnd < 160) {
-      loadMore()
-    }
+  function handlePick(item) {
+    searchIdRef.current++
+    onSelect('https://www.youtube.com/watch?v=' + item.videoId, item.videoId, item)
+    setStatus('idle')
+    setResults([])
   }
 
   return (
     <div className="mt-3">
-      {status === 'idle' && (
+      <div className="flex gap-2">
+        <input
+          type="search"
+          value={text}
+          onChange={function (e) { setText(e.target.value) }}
+          onKeyDown={handleKeyDown}
+          placeholder="Canción y artista"
+          aria-label="Buscar video de karaoke"
+          className="flex-1 min-w-0 h-10 rounded-lg px-3 border outline-none text-sm"
+          style={{ background: 'var(--bg-page)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
+        />
         <button
+          type="button"
           onClick={handleSearch}
-          className="text-xs px-3 py-1.5 rounded-lg border"
+          disabled={!text.trim() || status === 'loading'}
+          className="h-10 px-3 rounded-lg border text-sm font-medium shrink-0 disabled:opacity-50"
           style={{ borderColor: 'var(--accent-yellow)', color: 'var(--accent-yellow)' }}
         >
-          Buscar pista similar
+          {status === 'loading' ? 'Buscando...' : 'Buscar video'}
         </button>
-      )}
+      </div>
 
-      {status === 'loading' && (
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Buscando pistas similares...</p>
-      )}
-
-      {status === 'empty' && (
-        <div>
-          <p className="text-xs mb-1.5" style={{ color: 'var(--text-muted)' }}>
-            No se encontraron resultados por ahora.
+      <div aria-live="polite">
+        {MESSAGES[status] && (
+          <p className="text-xs mt-2" style={{ color: status === 'empty' ? 'var(--text-muted)' : 'var(--accent-magenta)' }}>
+            {MESSAGES[status]}
           </p>
-          <button
-            onClick={handleSearch}
-            className="text-xs px-3 py-1.5 rounded-lg border"
-            style={{ borderColor: 'var(--accent-yellow)', color: 'var(--accent-yellow)' }}
-          >
-            Reintentar busqueda
-          </button>
-        </div>
-      )}
-
-      {status === 'quota' && (
-        <div>
-          <p className="text-xs mb-1.5" style={{ color: 'var(--accent-magenta)' }}>
-            Se alcanzo el limite diario de busquedas de YouTube. Puedes pegar el link manualmente, o intenta de nuevo mas tarde.
+        )}
+        {status === 'done' && (
+          <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+            {results.length === 1 ? '1 video. Toca para elegirlo.' : results.length + ' videos. Toca el que prefieras.'}
           </p>
-          <button
-            onClick={handleSearch}
-            className="text-xs px-3 py-1.5 rounded-lg border"
-            style={{ borderColor: 'var(--accent-yellow)', color: 'var(--accent-yellow)' }}
-          >
-            Reintentar busqueda
-          </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {status === 'done' && (
-        <div>
-          <div
-            ref={scrollRef}
-            onScroll={handleScroll}
-            className="flex gap-2.5 mt-2 overflow-x-auto pb-2 snap-x snap-mandatory"
-            style={{ scrollbarWidth: 'thin' }}
-          >
-            {results.map(function (r) {
-              return (
-                <button
-                  key={r.videoId}
-                  onClick={function () {
-                    onSelect('https://www.youtube.com/watch?v=' + r.videoId, r.videoId)
-                    setStatus('idle')
-                    setResults([])
-                    nextTokenRef.current = null
-                  }}
-                  className="text-left rounded-xl overflow-hidden border-2 transition-colors hover:border-opacity-100 shrink-0 snap-start"
-                  style={{ borderColor: 'var(--border)', background: 'var(--bg-card-alt)', width: '132px' }}
-                >
-                  <div
-                    className="w-full flex items-center justify-center"
-                    style={{ height: '74px', background: '#000' }}
-                  >
-                    {r.thumbnail && (
-                      <img src={r.thumbnail} alt={r.title} className="w-full h-full object-cover" />
-                    )}
-                  </div>
-                  <p className="text-[10px] px-1.5 py-1 leading-snug line-clamp-2" style={{ color: 'var(--text-primary)' }}>
-                    {r.title}
-                  </p>
-                </button>
-              )
-            })}
-            {nextTokenRef.current && results.length < MAX_RESULTS && (
+        <div
+          className="grid gap-2 mt-2 overflow-y-auto pr-1"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', maxHeight: '380px', scrollbarWidth: 'thin' }}
+        >
+          {results.map(function (r) {
+            return (
               <button
-                onClick={loadMore}
-                className="shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-center px-3"
-                style={{ borderColor: 'var(--accent-purple)', color: 'var(--accent-purple)', width: '90px' }}
+                type="button"
+                key={r.videoId}
+                onClick={function () { handlePick(r) }}
+                className="text-left rounded-xl overflow-hidden border"
+                style={{ borderColor: 'var(--border)', background: 'var(--bg-card-alt)' }}
               >
-                <span className="text-xl">→</span>
-                <span className="text-[10px]">Ver más</span>
+                <span className="block w-full" style={{ aspectRatio: '16 / 9', background: '#000' }}>
+                  {r.thumbnail && <img src={r.thumbnail} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                </span>
+                <span className="block text-xs px-2 pt-1.5 leading-snug line-clamp-2" style={{ color: 'var(--text-primary)' }}>
+                  {r.title}
+                </span>
+                <span className="block text-[11px] px-2 pb-2 pt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                  {r.author}
+                </span>
               </button>
-            )}
-          </div>
-          <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>
-            {results.length < MAX_RESULTS ? 'Desliza para ver mas opciones' : results.length + ' opciones cargadas'}
-          </p>
+            )
+          })}
         </div>
       )}
     </div>

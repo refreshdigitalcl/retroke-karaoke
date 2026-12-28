@@ -56,10 +56,13 @@ export default async function handler(req, res) {
     return
   }
 
+  // Retroke se vende como un solo servicio personal: el precio es siempre el
+  // del plan HOME PRO, tambien para cuentas antiguas de tipo DJ o Bar. Se
+  // cobra una sola vez (la columna se sigue llamando price_monthly).
   var planResult = await supabaseAdmin
     .from('plans')
     .select('id, name, price_monthly')
-    .eq('workspace_type', workspaceType)
+    .eq('workspace_type', 'HOME')
     .eq('code', 'PRO')
     .maybeSingle()
 
@@ -78,7 +81,7 @@ export default async function handler(req, res) {
       body: {
         items: [
           {
-            title: 'Retroke - ' + plan.name,
+            title: 'Retroke Pro - pago único',
             quantity: 1,
             unit_price: Number(plan.price_monthly),
             currency_id: 'CLP'
@@ -86,7 +89,7 @@ export default async function handler(req, res) {
         ],
         back_urls: {
           success: siteUrl + '/bienvenido?sub=' + sub.id,
-          failure: siteUrl + '/comenzar?error=pago_fallido',
+          failure: siteUrl + '/dj?ws=' + sub.workspace_id,
           pending: siteUrl + '/bienvenido?sub=' + sub.id + '&pending=1'
         },
         auto_return: 'approved',

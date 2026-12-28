@@ -208,7 +208,7 @@ export default function ReactForm() {
                     <span className="text-2xl">🔒</span>
                     <p className="text-xs font-bold text-white">Funcion PRO</p>
                     <p className="text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>
-                      Adquiere el plan PRO o Premium para reaccionar con stickers
+                      Pídele al anfitrión que active Retroke Pro para reaccionar con stickers
                     </p>
                   </div>
                 )}
