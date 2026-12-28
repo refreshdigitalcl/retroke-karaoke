@@ -43,7 +43,7 @@ function fetchTopReactions(sessionId, queueEntryId) {
       var top = Object.keys(counts)
         .map(function (emoji) { return { emoji: emoji, count: counts[emoji] } })
         .sort(function (a, b) { return b.count - a.count })
-        .slice(0, 3)
+        .slice(0, 4)
       // total excluye memes -- mismo criterio que el tally de arriba, para
       // que el numero que se muestra junto a los emojis en la tarjeta
       // cuadre con esos mismos emojis.

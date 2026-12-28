@@ -113,7 +113,7 @@ export default function SharePerformance() {
       const topReactions = Object.keys(reactionCounts)
         .map((emoji) => ({ emoji, count: reactionCounts[emoji] }))
         .sort((a, b) => b.count - a.count)
-        .slice(0, 3)
+        .slice(0, 4)
       const totalReactions = reactionRows.filter((row) => !isMemeReaction(row.emoji)).length
 
       const mode = perf.bar_id ? 'BAR' : (ws ? ws.type : null)

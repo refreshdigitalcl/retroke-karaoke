@@ -279,15 +279,21 @@ export async function renderCardToBlobFromNode(node, options) {
   const targetWidth = (options && options.targetWidth) || EXPORT_WIDTH
   const renderedWidth = node.offsetWidth || 440
   const scale = targetWidth / renderedWidth
+  // html2canvas mide la linea base de cada letra con un <img> dentro de un div
+  // al final del body. Tailwind deja los <img> en display:block, la medida sale
+  // mal y todo el texto baja unos pixeles. Se corrige solo durante la captura.
+  const baseline = document.createElement('style')
+  baseline.textContent = 'body > div > img { display: inline !important; }'
+  document.head.appendChild(baseline)
   const canvas = await html2canvas(node, {
     // Solido, no null -- ver lección 6 arriba. Mismo tono que el fondo real
-    // de la tarjeta (.momento-outer / .momento-sheet en ShareResultCard).
-    backgroundColor: '#0a0512',
+    // de la tarjeta (.wcard-frame en ShareCardFrame).
+    backgroundColor: '#0b0714',
     scale: scale,
     useCORS: true,
     allowTaint: false,
     imageTimeout: 5000
-  })
+  }).finally(() => baseline.remove())
   const rawBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   const blob = rawBlob ? await tagPngAsSRGB(rawBlob) : rawBlob
   return { canvas, blob }

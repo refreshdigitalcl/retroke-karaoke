@@ -1,10 +1,10 @@
 import { forwardRef } from 'react'
-import { useRetrokeFont } from '../../lib/fonts'
+import { CARD_SAFE } from '../../lib/cardTheme'
 
 // Fase 14 de Retroke World ("Viralidad"), ver
 // retroke-world-diagnostico-tecnico.md seccion 7 y punto 39 del prompt
 // maestro. Frame 9:16 reusable para las tarjetas compartibles NUEVAS
-// (ranking, logro, desafio) -- mismo look & feel retro-neon y las mismas
+// (ranking, logro, desafio) -- mismos colores y tipografia que el panel DJ y las mismas
 // reglas de html2canvas que ya resolvio ShareResultCard.jsx (texto en
 // color solido, nunca degradado; imagenes precargadas antes de capturar
 // via waitForImages en lib/shareCard.js; useCORS activado ahi mismo).
@@ -18,44 +18,34 @@ import { useRetrokeFont } from '../../lib/fonts'
 
 export const WCARD_LOGO_SRC = '/landing/retroke-logo-oficial-neon.png'
 
+// Medidas relativas al ancho de la tarjeta: se ve igual en cualquier celular y
+// el contenido cabe siempre en la zona que Instagram no tapa (CARD_SAFE).
+export const u = (n) => 'calc(' + n + ' * 100cqw / 460)'
+
 export const ShareCardFrame = forwardRef(function ShareCardFrame(props, ref) {
-  useRetrokeFont()
   return (
     <div ref={ref} className="wcard-frame">
       <style>{`
         .wcard-frame {
-          width: 100%; max-width: 440px; aspect-ratio: 9 / 16; border-radius: 30px; position: relative;
-          overflow: hidden; background: radial-gradient(circle at 50% 0%, #33174d 0%, #14081f 55%, #05030a 100%);
-          border: 2.5px solid #E91E8C; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-          padding: 56px 22px 86px;
+          width: 100%; max-width: 440px; aspect-ratio: 9 / 16; border-radius: 28px; position: relative; container-type: inline-size; overflow: hidden;
+          background: radial-gradient(circle at 0% 0%, rgba(233,30,140,0.4), rgba(233,30,140,0) 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.45), rgba(139,92,246,0) 55%), #0b0714;
+          border: 2px solid #5B3AA8; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0;
         }
-        .wcard-frame::before {
-          content: ''; position: absolute; inset: 0;
-          background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 3px);
-          pointer-events: none;
-        }
-        .wcard-frame::after {
-          content: ''; position: absolute; top: -40%; left: -20%; width: 140%; height: 55%;
-          background: radial-gradient(ellipse at center, rgba(233,30,140,0.22) 0%, transparent 70%);
-          pointer-events: none;
-        }
-        .wcard { position: relative; z-index: 1; width: 100%; font-family: 'Space Grotesk', system-ui, sans-serif; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-        .wcard-logo { height: 34px; width: auto; object-fit: contain; flex-shrink: 0; }
-        .wcard-avatar-wrap { position: relative; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .wcard-avatar-glow { position: absolute; inset: 0; border-radius: 9999px; background: radial-gradient(circle, rgba(233,30,140,0.4) 0%, rgba(139,92,246,0.25) 55%, transparent 78%); }
-        .wcard-avatar-ring { position: absolute; inset: 4px; border-radius: 9999px; border: 2px solid rgba(244,208,79,0.6); }
-        .wcard-avatar { position: relative; font-size: 48px; line-height: 1; filter: drop-shadow(0 0 14px rgba(233, 30, 140, 0.7)); }
-        .wcard-avatar-photo { position: relative; width: 80px; height: 80px; border-radius: 9999px; object-fit: cover; display: block; box-shadow: 0 0 0 2px rgba(255,255,255,0.15); }
-        .wcard-name { font-size: 20px; font-weight: 700; text-align: center; line-height: 1.2; flex-shrink: 0; }
-        .wcard-vs { font-size: 11.5px; color: rgba(255,255,255,0.5); text-align: center; flex-shrink: 0; }
-        .wcard-level { font-size: 11.5px; font-weight: 600; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(244, 208, 79, 0.65); color: #F4D03F; background: rgba(244, 208, 79, 0.1); letter-spacing: 0.03em; flex-shrink: 0; }
-        .wcard-box { width: 100%; display: flex; flex-direction: column; align-items: center; padding: 18px 14px; border-radius: 20px; background: linear-gradient(135deg, rgba(58,20,60,0.9), rgba(40,16,58,0.9)); border: 1.5px solid rgba(244,208,79,0.55); box-sizing: border-box; flex-shrink: 0; gap: 5px; }
-        .wcard-box-label { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(255,255,255,0.6); }
-        .wcard-box-value { font-size: 42px; font-weight: 700; line-height: 1.1; color: #F4D03F; text-shadow: 0 0 20px rgba(244,208,79,0.5); text-align: center; }
-        .wcard-box-sub { font-size: 13px; color: rgba(255,255,255,0.65); text-align: center; }
-        .wcard-badge-done { font-size: 11px; font-weight: 700; color: #7ED957; background: rgba(126,217,87,0.12); border-radius: 999px; padding: 4px 12px; }
-        .wcard-footer { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.8); text-align: center; flex-shrink: 0; }
-        .wcard-footer-sub { margin-top: 2px; font-size: 10px; color: rgba(255,255,255,0.45); }
+        .wcard { position: absolute; z-index: 1; box-sizing: border-box; left: 0; right: 0; top: ${CARD_SAFE.top / 19.2}%; bottom: ${CARD_SAFE.bottom / 19.2}%; padding: 0 ${u(30)}; justify-content: center; font-family: 'Poppins', system-ui, sans-serif; color: #fff; display: flex; flex-direction: column; align-items: center; gap: ${u(12)}; }
+        .wcard-logo { height: ${u(38)}; width: auto; flex-shrink: 0; }
+        .wcard-avatar-wrap { width: ${u(104)}; height: ${u(104)}; margin-top: ${u(10)}; border-radius: 9999px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #E91E8C; }
+        .wcard-avatar { font-size: ${u(54)}; line-height: 1; }
+        .wcard-avatar-photo { width: ${u(104)}; height: ${u(104)}; object-fit: cover; display: block; }
+        .wcard-name { max-width: 100%; font-size: ${u(26)}; font-weight: 700; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+        .wcard-vs { font-size: ${u(14)}; color: rgba(255,255,255,0.72); text-align: center; }
+        .wcard-level { font-size: ${u(13)}; font-weight: 600; padding: ${u(4)} ${u(14)}; border-radius: ${u(10)}; border: 1px solid rgba(244,208,63,0.6); color: #F4D03F; background: rgba(11,7,20,0.65); }
+        .wcard-box { width: 100%; margin: ${u(8)} 0; display: flex; flex-direction: column; align-items: center; padding: ${u(20)} ${u(16)}; border-radius: ${u(20)}; background: rgba(255,255,255,0.07); box-sizing: border-box; gap: ${u(6)}; }
+        .wcard-box-label { font-size: ${u(15)}; color: rgba(255,255,255,0.72); }
+        .wcard-box-value { font-size: ${u(50)}; font-weight: 700; line-height: 1.15; color: #F4D03F; text-align: center; }
+        .wcard-box-sub { font-size: ${u(14)}; line-height: 1.45; color: rgba(255,255,255,0.72); text-align: center; }
+        .wcard-badge-done { font-size: ${u(14)}; font-weight: 600; color: #7ED957; }
+        .wcard-footer { font-size: ${u(15)}; font-weight: 700; text-align: center; }
+        .wcard-footer-sub { margin-top: ${u(2)}; font-size: ${u(13)}; font-weight: 600; color: #F4D03F; }
       `}</style>
       <div className="wcard">{props.children}</div>
     </div>
