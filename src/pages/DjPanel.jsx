@@ -5,7 +5,9 @@ import { checkYoutubeEmbeddable } from '../components/YouTubePlayer'
 import SimilarTrackSearch from '../components/SimilarTrackSearch'
 import { WORLD_ENABLED } from '../lib/features'
 import WorkspaceSelector, { useMyBars } from '../components/WorkspaceSelector'
-import ThemeToggle from '../components/ThemeToggle'
+import DjHeader from '../components/dj/DjHeader'
+import DjStage from '../components/dj/DjStage'
+import { largeArtwork } from '../components/TurntableStage'
 import DjLiveModule from '../components/live/DjLiveModule'
 import { supabase } from '../lib/supabase'
 
@@ -300,8 +302,8 @@ function VocalScoreBadge(props) {
 
   if (!result) {
     return (
-      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-        🎙️ Esperando puntaje Retroke...
+      <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.72)' }}>
+        Esperando puntaje Retroke...
       </p>
     )
   }
@@ -309,7 +311,7 @@ function VocalScoreBadge(props) {
   return (
     <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl" style={{ background: 'rgba(244,208,63,0.1)', border: '1px solid rgba(244,208,63,0.35)' }}>
       <span className="text-sm font-bold" style={{ color: '#F4D03F' }}>⭐ {result.final_score}/100</span>
-      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.72)' }}>
         🎯{result.pitch_score} 🥁{result.rhythm_score} 🎵{result.stability_score} 🔥{result.energy_score}
       </span>
     </div>
@@ -1042,7 +1044,7 @@ function DjPanelInner() {
             var audio = new Audio('/sounds/vote-start.mp3')
             audio.volume = 0.4
             audio.play().catch(function () {})
-            setMicReadyToast(currentSinger.name + ' ya está listo para cantar 🎤')
+            setMicReadyToast('Micrófono de ' + currentSinger.name + ' listo')
             setTimeout(function () { setMicReadyToast('') }, 6000)
           }
           wasMicReadyRef.current = ready
@@ -1173,6 +1175,32 @@ function DjPanelInner() {
     startPlaying()
   }
 
+  function handleCall(entryId) {
+    callSinger(entryId).then(function (result) {
+      if (result && result.ok === false) {
+        window.alert(result.error || 'No se pudo llamar al cantante, intenta de nuevo.')
+      }
+    })
+  }
+
+  function openScreen() {
+    window.open(window.location.origin + '/?' + spaceParam, '_blank')
+  }
+
+  function handleSignOut() {
+    if (!window.confirm('Salir también finaliza la noche de karaoke en curso. ¿Quieres salir?')) return
+    closeSession().then(function () {
+      auth.signOut().then(function () { window.location.href = '/' })
+    })
+  }
+
+  // El historial se abre desde el menu de arriba pero aparece mas abajo: se
+  // lleva la vista hasta ahi.
+  var historyRef = useRef(null)
+  useEffect(function () {
+    if (showHistory && historyRef.current) historyRef.current.scrollIntoView({ block: 'nearest' })
+  }, [showHistory, pastSessions])
+
   function handleToggleHistory() {
     if (!showHistory) {
       loadPastSessions().then(function (data) {
@@ -1183,7 +1211,7 @@ function DjPanelInner() {
   }
 
   function handleCloseSession() {
-    if (!window.confirm('Finalizar la noche de karaoke? Se mostrara el podio final y no se aceptaran mas canciones.')) return
+    if (!window.confirm('¿Finalizar la noche de karaoke? Se mostrará el podio final y no se aceptarán más canciones.')) return
     setClosing(true)
     closeSession().then(function () {
       setClosing(false)
@@ -1338,14 +1366,29 @@ function DjPanelInner() {
     )
   }
 
+  var trialAvailable = workspacePlan === 'FREE' && subExpiry && subExpiry.status === 'active' && !subExpiry.trial_used
+
+  var menuActions = [
+    { label: 'Mi perfil', onClick: function () { setShowProfile(true) } },
+    { label: showHistory ? 'Ocultar noches anteriores' : 'Ver noches anteriores', onClick: handleToggleHistory }
+  ]
+  if (workspaceType === 'BAR' && workspacePlan === 'PRO') {
+    menuActions.push({ label: 'Agregar local', onClick: function () { setAddBarOpen(true) } })
+  }
+  if (workspaceType === 'BAR' && myBars && myBars.length > 1) {
+    menuActions.push({ label: 'Eliminar local', onClick: function () { setDeleteBarOpen(true) }, danger: true })
+  }
+  menuActions.push({ label: 'Salir de Retroke', onClick: handleSignOut, danger: true })
+
   return (
     <div className="min-h-screen px-4 sm:px-6 py-6 sm:py-8 relative overflow-hidden" style={{ background: 'var(--bg-page)' }}>
       {micReadyToast && (
         <div
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl font-bold text-sm flex items-center gap-2"
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-5 py-3 rounded-2xl font-bold text-base text-center"
           style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)', color: '#fff', boxShadow: '0 8px 30px -8px rgba(233,30,140,0.7)' }}
         >
-          🎤 {micReadyToast}
+          {micReadyToast}
         </div>
       )}
       <div
@@ -1365,146 +1408,28 @@ function DjPanelInner() {
         style={{ background: '#8B5CF6' }}
       />
       <div className="relative max-w-6xl mx-auto">
-      <header
-        className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3 rounded-2xl border p-4 sm:p-5"
-        style={{
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.08), rgba(233,30,140,0.06))',
-          borderColor: 'rgba(139,92,246,0.35)',
-          boxShadow: '0 0 24px -8px rgba(139,92,246,0.5)'
-        }}
+      <DjHeader
+        logo={session.hasFeature('custom_branding') && session.logoUrl ? session.logoUrl : djAvatarUrl}
+        venueName={barName}
+        sessionName={activeSessionName}
+        plan={workspacePlan}
+        pin={activeSessionPin}
+        onOpenScreen={openScreen}
+        onFinish={handleCloseSession}
+        finishing={closing}
+        actions={menuActions}
       >
-        <div className="flex items-center gap-3">
-          <div
-            className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center text-2xl shrink-0"
-            style={{
-              background: 'linear-gradient(135deg, #8B5CF6, #E91E8C)',
-              boxShadow: '0 0 0 2px var(--bg-page), 0 0 0 4px #F4D03F, 0 0 18px 2px rgba(244, 208, 63, 0.55)'
-            }}
-          >
-            {(session.hasFeature('custom_branding') && session.logoUrl ? session.logoUrl : djAvatarUrl) ? (
-              <img
-                src={session.hasFeature('custom_branding') && session.logoUrl ? session.logoUrl : djAvatarUrl}
-                alt=""
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              '🎧'
-            )}
-          </div>
-          <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {barName} · {activeSessionName}
-            </p>
-            {workspacePlan && (
-              <span
-                className="text-xs font-bold px-3 py-1 rounded-full tracking-wide"
-                style={{
-                  background:
-                    workspacePlan === 'PREMIUM' ? 'rgba(244, 208, 63, 0.18)' :
-                    workspacePlan === 'PRO' ? 'rgba(139, 92, 246, 0.18)' :
-                    'rgba(255, 255, 255, 0.08)',
-                  color:
-                    workspacePlan === 'PREMIUM' ? '#F4D03F' :
-                    workspacePlan === 'PRO' ? '#8B5CF6' :
-                    'var(--text-muted)',
-                  border: '2px solid ' + (
-                    workspacePlan === 'PREMIUM' ? 'rgba(244, 208, 63, 0.4)' :
-                    workspacePlan === 'PRO' ? 'rgba(139, 92, 246, 0.4)' :
-                    'var(--border)'
-                  )
-                }}
-              >
-                {workspacePlan === 'PREMIUM' ? '👑 PREMIUM' : workspacePlan === 'PRO' ? '⭐ PRO' : 'FREE'}
-              </span>
-            )}
-          </div>
-          <p className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
-            KARAOKE DJ
-          </p>
-          </div>
-        </div>
-        <div className="flex items-center flex-wrap gap-2">
-          {activeSessionPin && (
-            <span
-              className="text-sm px-3 h-9 rounded-lg font-bold flex items-center gap-1.5"
-              style={{ background: 'rgba(244, 208, 63, 0.12)', color: '#F4D03F', border: '1px solid rgba(244, 208, 63, 0.4)' }}
-              title="Comparte este PIN con la gente para que pueda entrar desde la seleccion de salas"
-            >
-              🔑 PIN: <span className="tracking-[3px]">{activeSessionPin}</span>
-            </span>
-          )}
+        {WORLD_ENABLED && session.hasFeature('retroke_live') && (
           <button
-            onClick={function () {
-              var url = window.location.origin + '/?' + spaceParam
-              window.open(url, '_blank')
-            }}
-            className="text-sm px-3 py-2 min-h-9 rounded-lg font-medium text-white leading-tight text-center"
-            style={{ background: 'var(--accent-purple)' }}
+            type="button"
+            className="px-4 rounded-xl"
+            onClick={function () { setShowLive(!showLive) }}
+            style={{ background: showLive ? 'var(--accent-magenta)' : 'rgba(233,30,140,0.15)', border: '1px solid var(--accent-magenta)', color: showLive ? '#fff' : 'var(--accent-magenta)' }}
           >
-            🖥️ Sala de espera
+            Retroke Live
           </button>
-          {WORLD_ENABLED && session.hasFeature('retroke_live') && (
-            <button
-              onClick={function () { setShowLive(!showLive) }}
-              className="text-sm px-3 py-2 min-h-9 rounded-lg font-medium text-white leading-tight text-center flex items-center gap-1.5"
-              style={{ background: showLive ? 'var(--accent-magenta)' : 'rgba(233,30,140,0.15)', border: '1px solid var(--accent-magenta)', color: showLive ? '#fff' : 'var(--accent-magenta)' }}
-            >
-              ● Retroke Live
-            </button>
-          )}
-          <button
-            onClick={handleCloseSession}
-            disabled={closing}
-            className="text-sm px-3 py-2 min-h-9 rounded-lg border disabled:opacity-50 leading-tight text-center"
-            style={{ borderColor: 'var(--accent-magenta)', color: 'var(--accent-magenta)' }}
-          >
-            {closing ? 'Finalizando...' : '🏁 Finalizar noche'}
-          </button>
-          <button
-            onClick={function () {
-              var proceed = hasActiveSession
-                ? closeSession()
-                : Promise.resolve()
-              proceed.then(function () {
-                auth.signOut().then(function () {
-                  window.location.href = '/'
-                })
-              })
-            }}
-            className="text-sm px-3 h-9 rounded-lg border whitespace-nowrap"
-            style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
-          >
-            🚪 Salir de Retroke
-          </button>
-          <button
-            onClick={function () { setShowProfile(true) }}
-            className="text-sm px-3 h-9 rounded-lg border whitespace-nowrap"
-            style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
-          >
-            👤 Mi perfil
-          </button>
-          {workspaceType === 'BAR' && workspacePlan === 'PRO' && (
-            <button
-              onClick={function () { setAddBarOpen(true) }}
-              className="text-sm px-3 h-9 rounded-lg border whitespace-nowrap font-medium"
-              style={{ borderColor: 'var(--accent-purple)', color: 'var(--accent-purple)' }}
-            >
-              ➕ Agregar local
-            </button>
-          )}
-          {workspaceType === 'BAR' && myBars && myBars.length > 1 && (
-            <button
-              onClick={function () { setDeleteBarOpen(true) }}
-              className="text-sm px-3 h-9 rounded-lg border whitespace-nowrap font-medium"
-              style={{ borderColor: 'var(--accent-magenta)', color: 'var(--accent-magenta)' }}
-            >
-              🗑️ Eliminar local
-            </button>
-          )}
-          <ThemeToggle />
-        </div>
-      </header>
+        )}
+      </DjHeader>
 
       {WORLD_ENABLED && session.hasFeature('retroke_live') && (
         <DjLiveModule
@@ -1607,7 +1532,7 @@ function DjPanelInner() {
         </div>
       )}
 
-      {workspacePlan === 'FREE' && subExpiry && subExpiry.status === 'active' && !subExpiry.trial_used && (
+      {trialAvailable && (
         <div
           className="relative z-10 rounded-2xl p-5 mb-6 flex items-center justify-between flex-wrap gap-3"
           style={{ background: 'linear-gradient(90deg, rgba(233,30,140,0.14), rgba(139,92,246,0.14))', border: '1.5px solid rgba(244,208,63,0.5)' }}
@@ -1617,6 +1542,7 @@ function DjPanelInner() {
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
               Desbloquea todas las funciones PRO por 24 horas, sin costo. Puedes hacerlo una sola vez.
             </p>
+            {renewError && <p className="text-xs mt-1" style={{ color: 'var(--accent-magenta)' }}>{renewError}</p>}
           </div>
           <button
             onClick={startProTrial}
@@ -1629,7 +1555,7 @@ function DjPanelInner() {
         </div>
       )}
 
-      {workspacePlan === 'FREE' && subExpiry && (
+      {workspacePlan === 'FREE' && subExpiry && !trialAvailable && (
         <BuyProCard onBuy={upgradeToRealPro} loading={startingTrial} error={renewError} />
       )}
 
@@ -1659,184 +1585,36 @@ function DjPanelInner() {
         )
       })()}
 
-      <button
-        onClick={handleToggleHistory}
-        className="text-xs mb-6 underline"
-        style={{ color: 'var(--text-muted)' }}
+      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <DjStage
+        singer={currentSinger}
+        next={queue[0]}
+        screenMode={screenMode}
+        needsMic={workspaceType === 'HOME'}
+        micReady={!!calledMicReady}
+        checkStatus={checkStatus}
+        onCall={handleCall}
+        onOpenScreen={openScreen}
+        onStart={handleStartPresentation}
+        onFinish={finishCurrentSong}
+        onCloseVoting={closeVoting}
+        onRelease={returnToQueue}
+        onCheckVideo={handleCheckVideo}
+        onSelectVideo={handleSelectSimilar}
       >
-        {showHistory ? 'Ocultar historial' : 'Ver historial de sesiones'}
-      </button>
-
-      {showHistory && <HistoryPanel sessions={pastSessions} />}
-
-      <section
-        className="rounded-2xl border p-5 mb-6 mt-6"
-        style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}
-      >
-        <p className="text-xs uppercase tracking-wide mb-3" style={{ color: 'var(--accent-yellow)' }}>
-          Estado actual
-        </p>
-
-        {currentSinger ? (
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-12 h-12 rounded-full flex items-center justify-center text-xl overflow-hidden"
-                style={{ background: 'var(--accent-magenta)' }}
-              >
-                {currentSinger.photo ? (
-                  <img src={currentSinger.photo} alt={currentSinger.name} className="w-full h-full object-cover" />
-                ) : (
-                  currentSinger.avatar
-                )}
-              </div>
-              <div>
-                <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                  {currentSinger.name}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {currentSinger.song} · pantalla: {screenLabel(screenMode)}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1.5">
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Artista:</span>
-                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {currentSinger.artistName ? currentSinger.artistName : 'Detectando automáticamente...'}
-                  </span>
-                </div>
-                {screenMode === 'called' && !currentSinger.videoId && (
-                  <p className="text-xs mt-1" style={{ color: 'var(--accent-magenta)' }}>
-                    ⚠️ Video no seleccionado
-                  </p>
-                )}
-                {screenMode === 'called' && checkStatus === 'ok' && (
-                  <p className="text-xs mt-1 font-semibold" style={{ color: 'var(--accent-green)' }}>
-                    ✅ Video verificado, listo para reproducir
-                  </p>
-                )}
-                {screenMode === 'called' && checkStatus === 'blocked' && (
-                  <div className="mt-1">
-                    <p className="text-xs font-semibold" style={{ color: 'var(--accent-magenta)' }}>
-                      ❌ Este video no se puede reproducir aqui. Cambia el link.
-                    </p>
-                    <SimilarTrackSearch query={currentSinger.song} onSelect={handleSelectSimilar} />
-                  </div>
-                )}
-                {currentSinger.videoError && (
-                  <p className="text-xs mt-1 font-semibold" style={{ color: 'var(--accent-magenta)' }}>
-                    ⚠️ Este video no se puede reproducir aqui. Cancela y cambia el link.
-                  </p>
-                )}
-                {workspaceType === 'HOME' && (screenMode === 'rating' || screenMode === 'reactions') && (
-                  <VocalScoreBadge queueEntryId={currentSinger.id} />
-                )}
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              {screenMode === 'called' && currentSinger.videoId && (
-                <button
-                  onClick={handleCheckVideo}
-                  disabled={checkStatus === 'checking'}
-                  className="px-4 h-10 rounded-lg text-sm font-medium border disabled:opacity-60"
-                  style={{ borderColor: 'var(--accent-purple)', color: 'var(--accent-purple)' }}
-                >
-                  {checkStatus === 'checking' ? 'Verificando...' : 'Verificar video'}
-                </button>
-              )}
-              {screenMode === 'called' && workspaceType === 'HOME' && (
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={'mic-status-icon' + (calledMicReady ? ' mic-ready' : ' mic-waiting')}
-                    title={calledMicReady ? 'Micrófono confirmado' : 'Esperando que ' + currentSinger.name + ' permita el micrófono'}
-                  >
-                    🎤
-                  </span>
-                  {!calledMicReady && (
-                    <span className="text-xs font-medium" style={{ color: '#F4D03F' }}>
-                      Esperando micrófono de {currentSinger.name}...
-                    </span>
-                  )}
-                  <button
-                    onClick={handleStartPresentation}
-                    disabled={!calledMicReady}
-                    className="px-4 h-10 rounded-lg text-sm font-medium text-white disabled:opacity-40"
-                    style={{ background: 'var(--accent-magenta)' }}
-                  >
-                    Iniciar presentacion
-                  </button>
-                  {!calledMicReady && (
-                    <button
-                      onClick={handleStartPresentation}
-                      className="px-3 h-10 rounded-lg text-xs font-medium border shrink-0"
-                      style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                      title="Usar solo si la persona ya esta lista pero la señal no llego"
-                    >
-                      Iniciar igual
-                    </button>
-                  )}
-                </div>
-              )}
-              {screenMode === 'called' && workspaceType !== 'HOME' && (
-                <button
-                  onClick={handleStartPresentation}
-                  className="px-4 h-10 rounded-lg text-sm font-medium text-white"
-                  style={{ background: 'var(--accent-magenta)' }}
-                >
-                  Iniciar presentacion
-                </button>
-              )}
-              {screenMode === 'countdown' && (
-                <span className="px-4 h-10 flex items-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  Cuenta regresiva en curso...
-                </span>
-              )}
-              {screenMode === 'reactions' && (
-                <button
-                  onClick={finishCurrentSong}
-                  className="px-4 h-10 rounded-lg text-sm font-medium text-white"
-                  style={{ background: 'var(--accent-purple)' }}
-                >
-                  Terminar cancion, pedir votos
-                </button>
-              )}
-              {screenMode === 'rating' && (
-                <>
-                  <button
-                    onClick={closeVoting}
-                    className="px-4 h-10 rounded-lg text-sm font-medium text-white"
-                    style={{ background: 'var(--accent-purple)' }}
-                  >
-                    Cerrar votacion
-                  </button>
-                </>
-              )}
-              {screenMode === 'result' && (
-                <span className="px-4 h-10 flex items-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  Mostrando resultado en pantalla
-                </span>
-              )}
-              <button
-                onClick={returnToQueue}
-                className="px-4 h-10 rounded-lg text-sm border"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
-              >
-                {screenMode === 'called' ? 'Cancelar' : screenMode === 'result' ? 'Siguiente cantante' : 'Volver a la cola'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p style={{ color: 'var(--text-secondary)' }}>Nadie esta cantando ahora mismo.</p>
+        {currentSinger && workspaceType === 'HOME' && (screenMode === 'rating' || screenMode === 'reactions') && (
+          <VocalScoreBadge queueEntryId={currentSinger.id} />
         )}
-      </section>
+      </DjStage>
 
       <section
-        className="rounded-2xl border p-5"
+        className="rounded-3xl border p-4 sm:p-5"
         style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}
       >
         <div className="flex items-center justify-between mb-4">
-          <p className="text-xs uppercase tracking-wide" style={{ color: 'var(--accent-yellow)' }}>
-            Cola ({queue.length})
-          </p>
+          <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+            {queue.length === 0 ? 'Cola vacía' : queue.length + ' en la cola'}
+          </h2>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -1852,7 +1630,7 @@ function DjPanelInner() {
                 entry={entry}
                 index={index}
                 canCall={!currentSinger}
-                callSinger={callSinger}
+                onCall={handleCall}
                 removeFromQueue={removeFromQueue}
                 setQueueEntryVideo={setQueueEntryVideo}
                 videoPreviewEnabled={hasFeature('video_preview')}
@@ -1862,6 +1640,19 @@ function DjPanelInner() {
           })}
         </div>
       </section>
+      </div>
+
+      {showHistory && (
+        <div className="mt-6" ref={historyRef}>
+          <HistoryPanel sessions={pastSessions} />
+        </div>
+      )}
+
+      {trialAvailable && (
+        <div className="mt-6">
+          <BuyProCard onBuy={upgradeToRealPro} loading={startingTrial} error="" />
+        </div>
+      )}
 
       {workspaceType === 'HOME' && vocalResults.length > 0 && (
         <section
@@ -2012,7 +1803,7 @@ function QueueRowAdmin(props) {
   var entry = props.entry
   var index = props.index
   var canCall = props.canCall
-  var callSinger = props.callSinger
+  var onCall = props.onCall
   var removeFromQueue = props.removeFromQueue
   var setQueueEntryVideo = props.setQueueEntryVideo
   var videoPreviewEnabled = props.videoPreviewEnabled
@@ -2071,24 +1862,24 @@ function QueueRowAdmin(props) {
   }
 
   return (
-    <div className="rounded-lg py-2.5 px-3" style={{ background: 'var(--bg-card-alt)' }}>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+    <div className="rounded-2xl p-3" style={{ background: 'var(--bg-card-alt)' }}>
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <span className="text-sm w-5 shrink-0" style={{ color: 'var(--text-muted)' }}>
             {index + 1}
           </span>
           <div
-            className="w-9 h-9 rounded-full flex items-center justify-center text-base overflow-hidden shrink-0"
+            className="w-12 h-12 rounded-full flex items-center justify-center text-xl overflow-hidden shrink-0"
             style={{ background: 'var(--accent-purple)' }}
           >
             {entry.photo ? (
-              <img src={entry.photo} alt={entry.name} className="w-full h-full object-cover" />
+              <img src={entry.photo} alt="" className="w-full h-full object-cover" />
             ) : (
               entry.avatar
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm truncate flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-base font-semibold flex items-center flex-wrap gap-x-2" style={{ color: 'var(--text-primary)' }}>
               {showPresence && (
                 <span
                   className="inline-block w-2 h-2 rounded-full shrink-0"
@@ -2102,49 +1893,43 @@ function QueueRowAdmin(props) {
               {entry.name}
               {showPresence && (
                 <span
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 uppercase tracking-wide"
-                  style={{
-                    color: entry.micReady ? '#7ED957' : '#F4D03F',
-                    border: '1px solid ' + (entry.micReady ? 'rgba(126,217,87,0.5)' : 'rgba(244,208,63,0.5)'),
-                    background: entry.micReady ? 'rgba(126,217,87,0.1)' : 'rgba(244,208,63,0.1)'
-                  }}
+                  className="text-xs font-normal shrink-0"
+                  style={{ color: 'var(--text-secondary)' }}
                 >
-                  {entry.micReady ? '✅ Listo' : '⏳ Preparando'}
+                  {entry.micReady ? 'Micrófono listo' : 'Preparándose'}
                 </span>
               )}
             </p>
-            <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
-              {entry.song}
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              {entry.song}{entry.artistName ? ', ' + entry.artistName : ''}
             </p>
           </div>
+          {entry.artworkUrl && (
+            <img src={largeArtwork(entry.artworkUrl)} alt="" loading="lazy" className="w-12 h-12 rounded-lg object-cover shrink-0" />
+          )}
         </div>
-        <div className="flex items-center flex-wrap gap-2 pl-7 sm:pl-0">
+        <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
           <button
             onClick={function () { setOpen(!open) }}
-            className="text-xs px-2.5 py-1 rounded shrink-0"
-            style={{ color: entry.videoId ? 'var(--accent-green)' : 'var(--text-muted)' }}
+            aria-expanded={open}
+            className="text-sm px-2.5 sm:px-3 h-10 rounded-xl shrink-0 border"
+            style={{ borderColor: entry.videoId ? 'var(--border)' : 'var(--accent-magenta)', color: 'var(--text-primary)' }}
           >
-            {entry.videoId ? 'Video listo' : 'Agregar video'}
+            {entry.videoId ? 'Cambiar video' : 'Agregar video'}
           </button>
           {canCall && (
             <button
-              onClick={function () {
-                callSinger(entry.id).then(function (result) {
-                  if (result && result.ok === false) {
-                    window.alert(result.error || 'No se pudo llamar al cantante, intenta de nuevo.')
-                  }
-                })
-              }}
-              className="text-xs px-3 py-1.5 rounded-lg font-medium text-white shrink-0"
-              style={{ background: 'var(--accent-magenta)' }}
+              onClick={function () { onCall(entry.id) }}
+              className="text-sm px-4 h-10 rounded-xl font-semibold text-white shrink-0"
+              style={{ background: index === 0 ? '#D4187E' : '#7C4DEB' }}
             >
               Llamar
             </button>
           )}
           <button
             onClick={function () { removeFromQueue(entry.id) }}
-            className="text-xs px-2.5 py-1 rounded shrink-0"
-            style={{ color: 'var(--text-muted)' }}
+            className="text-sm px-2 sm:px-3 h-10 rounded-xl shrink-0"
+            style={{ color: 'var(--text-secondary)' }}
           >
             Quitar
           </button>
@@ -2254,44 +2039,9 @@ function VideoPreviewModal(props) {
           from { opacity: 0; transform: scale(0.94) translateY(8px); }
           to { opacity: 1; transform: scale(1) translateY(0); }
         }
-        .mic-status-icon {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 40px;
-          height: 40px;
-          border-radius: 999px;
-          font-size: 18px;
-          flex-shrink: 0;
-        }
-        .mic-status-icon.mic-waiting {
-          background: rgba(233,30,60,0.12);
-          border: 2px solid #E9203C;
-          color: #E9203C;
-          text-shadow: 0 0 8px #E9203C;
-          box-shadow: 0 0 14px 1px rgba(233,30,60,0.6);
-          animation: micBlinkRed 1s ease-in-out infinite;
-        }
-        @keyframes micBlinkRed {
-          0%, 100% { opacity: 1; box-shadow: 0 0 20px 3px rgba(233,30,60,0.8); }
-          50% { opacity: 0.45; box-shadow: 0 0 6px 0px rgba(233,30,60,0.3); }
-        }
-        .mic-status-icon.mic-ready {
-          background: rgba(126,217,87,0.14);
-          border: 2px solid #7ED957;
-          color: #7ED957;
-          text-shadow: 0 0 8px #7ED957;
-          box-shadow: 0 0 14px 2px rgba(126,217,87,0.6);
-        }
       `}</style>
     </div>
   )
-}
-
-function screenLabel(mode) {
-  if (mode === 'reactions') return 'reacciones en vivo'
-  if (mode === 'rating') return 'calificacion'
-  return 'cola'
 }
 
 class DjPanelErrorBoundary extends Component {
