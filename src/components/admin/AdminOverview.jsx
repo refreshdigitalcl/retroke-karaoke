@@ -8,13 +8,13 @@ export default function AdminOverview({ data, onOpen }) {
 
   return (
     <>
-      <section className="ad-income">
-        <p className="ad-label">Ingresos de {month}</p>
-        <p className="ad-income-value">{money(s.income)}</p>
-        <p className="ad-soft">{s.sales === 0 ? 'Todavía no hay ventas este mes.' : s.sales + (s.sales === 1 ? ' venta aprobada' : ' ventas aprobadas')}</p>
+      <section className="rkp-income">
+        <p className="rkp-label">Ingresos de {month}</p>
+        <p className="rkp-income-value">{money(s.income)}</p>
+        <p className="rkp-soft">{s.sales === 0 ? 'Todavía no hay ventas este mes.' : s.sales + (s.sales === 1 ? ' venta aprobada' : ' ventas aprobadas')}</p>
       </section>
 
-      <dl className="ad-figures">
+      <dl className="rkp-figures">
         <div><dt>Cuentas Pro</dt><dd>{s.pro}</dd></div>
         <div><dt>Pruebas activas</dt><dd>{s.trials}</dd></div>
         <div><dt>Cuentas en total</dt><dd>{data.workspaces.length}</dd></div>
@@ -22,20 +22,20 @@ export default function AdminOverview({ data, onOpen }) {
       </dl>
 
       {data.webhookErrors > 0 && (
-        <p className="ad-notice" role="status">
+        <p className="rkp-notice" role="status">
           Mercado Pago envió {data.webhookErrors === 1 ? 'un aviso que falló' : data.webhookErrors + ' avisos que fallaron'} en los últimos 30 días. Compara la sección Pagos con tu cuenta de Mercado Pago.
         </p>
       )}
 
-      <section className="ad-block">
-        <h2 className="ad-h2">Vencen en los próximos 7 días</h2>
+      <section className="rkp-block">
+        <h2 className="rkp-h2">Vencen en los próximos 7 días</h2>
         {s.expiring.length === 0 ? (
-          <p className="ad-soft">Ninguna cuenta Pro está por vencer.</p>
+          <p className="rkp-soft">Ninguna cuenta Pro está por vencer.</p>
         ) : (
-          <ul className="ad-simple">
+          <ul className="rkp-simple">
             {s.expiring.map(({ ws, state }) => (
               <li key={ws.id}>
-                <button type="button" className="ad-link" onClick={() => onOpen(ws)}>{ws.name}</button>
+                <button type="button" className="rkp-link" onClick={() => onOpen(ws)}>{ws.name}</button>
                 <span>{state.days <= 1 ? 'Vence en menos de un día' : 'Quedan ' + state.days + ' días'} ({shortDate(state.expiresAt)})</span>
               </li>
             ))}

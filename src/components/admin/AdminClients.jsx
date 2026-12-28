@@ -29,22 +29,22 @@ function NewAccount({ plans, onDone, onCancel }) {
   }
 
   return (
-    <form className="ad-new ad-form" onSubmit={submit}>
+    <form className="rkp-new rkp-form" onSubmit={submit}>
       <label>Nombre del karaoke
-        <input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" autoFocus />
+        <input className="rkp-input" value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" autoFocus />
       </label>
       <label>Correo del cliente
-        <input className="ad-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input className="rkp-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
-      <label className="ad-check">
+      <label className="rkp-check">
         <input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} />
         Regalarle 30 días de Pro
       </label>
-      <div className="ad-actions">
-        <button className="ad-btn main" disabled={busy}>{busy ? 'Creando...' : 'Crear cuenta'}</button>
-        <button type="button" className="ad-btn" onClick={onCancel}>Cancelar</button>
+      <div className="rkp-actions">
+        <button className="rkp-btn main" disabled={busy}>{busy ? 'Creando...' : 'Crear cuenta'}</button>
+        <button type="button" className="rkp-btn" onClick={onCancel}>Cancelar</button>
       </div>
-      {error && <p className="ad-notice ad-hint" role="alert">{error}</p>}
+      {error && <p className="rkp-notice rkp-hint" role="alert">{error}</p>}
     </form>
   )
 }
@@ -88,24 +88,24 @@ function Detail({ ws, state, plans, isOwn, callApi, onDone }) {
   }
 
   return (
-    <div className="ad-detail">
-      <p className="ad-soft">
+    <div className="rkp-detail">
+      <p className="rkp-soft">
         Creada el {shortDate(ws.created_at)}.
         {isOwn && ' Esta es tu propia cuenta.'}
         {!ws.owner_id && ' El dueño todavía no ha entrado.'}
       </p>
 
-      <div className="ad-actions">
-        <button type="button" className="ad-btn main" disabled={busy}
+      <div className="rkp-actions">
+        <button type="button" className="rkp-btn main" disabled={busy}
           onClick={() => forever ? setAsking('limit') : run(() => addDays(supabase, plans, ws), ws.name + ' recibió 30 días de Pro.')}>
           {state.kind === 'pro' && !forever ? 'Sumar 30 días' : forever ? 'Limitar a 30 días' : 'Dar 30 días de Pro'}
         </button>
-        {state.isPro && <button type="button" className="ad-btn" disabled={busy} onClick={() => setAsking('free')}>Pasar a gratis</button>}
-        <button type="button" className="ad-btn" disabled={busy}
+        {state.isPro && <button type="button" className="rkp-btn" disabled={busy} onClick={() => setAsking('free')}>Pasar a gratis</button>}
+        <button type="button" className="rkp-btn" disabled={busy}
           onClick={() => suspended ? run(() => updateWorkspace(supabase, ws, { status: 'ACTIVE' }), ws.name + ' está activa otra vez.') : setAsking('suspend')}>
           {suspended ? 'Reactivar' : 'Suspender'}
         </button>
-        <button type="button" className="ad-btn danger" disabled={busy} onClick={() => setAsking('delete')}>Eliminar</button>
+        <button type="button" className="rkp-btn danger" disabled={busy} onClick={() => setAsking('delete')}>Eliminar</button>
       </div>
 
       {asking === 'limit' && (
@@ -121,41 +121,41 @@ function Detail({ ws, state, plans, isOwn, callApi, onDone }) {
           onYes={() => run(() => updateWorkspace(supabase, ws, { status: 'SUSPENDED' }), ws.name + ' quedó suspendida.')} />
       )}
       {asking === 'delete' && (
-        <form className="ad-form" onSubmit={remove}>
-          <p className="ad-hint">
+        <form className="rkp-form" onSubmit={remove}>
+          <p className="rkp-hint">
             Se borran sus salas, canciones y resultados. No se puede deshacer.
             {isOwn ? ' Tu usuario de administrador se conserva.' : ' También se borra el usuario del dueño, salvo que tenga otra cuenta.'}
           </p>
           <label>Escribe “{ws.name}” para confirmar
-            <input className="ad-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
+            <input className="rkp-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
           </label>
-          <div className="ad-actions">
-            <button className="ad-btn danger" disabled={busy || typed.trim() !== ws.name.trim()}>{busy ? 'Eliminando...' : 'Eliminar para siempre'}</button>
-            <button type="button" className="ad-btn" onClick={() => setAsking('')}>Cancelar</button>
+          <div className="rkp-actions">
+            <button className="rkp-btn danger" disabled={busy || typed.trim() !== ws.name.trim()}>{busy ? 'Eliminando...' : 'Eliminar para siempre'}</button>
+            <button type="button" className="rkp-btn" onClick={() => setAsking('')}>Cancelar</button>
           </div>
         </form>
       )}
 
-      {error && <p className="ad-notice" role="alert">{error}</p>}
+      {error && <p className="rkp-notice" role="alert">{error}</p>}
 
-      <form className="ad-form" onSubmit={saveDate}>
+      <form className="rkp-form" onSubmit={saveDate}>
         <label>Pro vence el
-          <input className="ad-input" type="date" value={date} min={toDateInput(new Date())} onChange={(e) => setDate(e.target.value)} />
+          <input className="rkp-input" type="date" value={date} min={toDateInput(new Date())} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <button className="ad-btn" disabled={busy}>{date ? 'Guardar fecha' : 'Dejar sin vencimiento'}</button>
-        <p className="ad-soft ad-hint">Guardar aquí activa Pro. Con la fecha vacía, no vence nunca.</p>
+        <button className="rkp-btn" disabled={busy}>{date ? 'Guardar fecha' : 'Dejar sin vencimiento'}</button>
+        <p className="rkp-soft rkp-hint">Guardar aquí activa Pro. Con la fecha vacía, no vence nunca.</p>
       </form>
 
-      <form className="ad-form" onSubmit={saveData}>
+      <form className="rkp-form" onSubmit={saveData}>
         <label>Nombre
-          <input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" />
+          <input className="rkp-input" value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" />
         </label>
         {!ws.owner_id && (
           <label>Correo del dueño
-            <input className="ad-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="rkp-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
         )}
-        <button className="ad-btn" disabled={busy}>Guardar datos</button>
+        <button className="rkp-btn" disabled={busy}>Guardar datos</button>
       </form>
     </div>
   )
@@ -163,11 +163,11 @@ function Detail({ ws, state, plans, isOwn, callApi, onDone }) {
 
 function Confirm({ text, yes, busy, onYes, onNo }) {
   return (
-    <div className="ad-form">
-      <p className="ad-hint">{text}</p>
-      <div className="ad-actions">
-        <button type="button" className="ad-btn danger" disabled={busy} onClick={onYes}>{yes}</button>
-        <button type="button" className="ad-btn" disabled={busy} onClick={onNo}>Cancelar</button>
+    <div className="rkp-form">
+      <p className="rkp-hint">{text}</p>
+      <div className="rkp-actions">
+        <button type="button" className="rkp-btn danger" disabled={busy} onClick={onYes}>{yes}</button>
+        <button type="button" className="rkp-btn" disabled={busy} onClick={onNo}>Cancelar</button>
       </div>
     </div>
   )
@@ -194,32 +194,32 @@ export default function AdminClients({ data, emails, openId, setOpenId, ownId, c
 
   return (
     <>
-      <div className="ad-bar">
-        <input className="ad-input" type="search" aria-label="Buscar cuenta" placeholder="Buscar por nombre o correo" value={search} onChange={(e) => setSearch(e.target.value)} />
-        {!creating && <button type="button" className="ad-btn main" onClick={() => { setCreating(true); setMessage('') }}>Crear cuenta</button>}
+      <div className="rkp-bar">
+        <input className="rkp-input" type="search" aria-label="Buscar cuenta" placeholder="Buscar por nombre o correo" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {!creating && <button type="button" className="rkp-btn main" onClick={() => { setCreating(true); setMessage('') }}>Crear cuenta</button>}
       </div>
       {creating && <NewAccount plans={data.plans} onDone={done} onCancel={() => setCreating(false)} />}
-      <div role="status">{message && <p className="ad-notice ok">{message}</p>}</div>
+      <div role="status">{message && <p className="rkp-notice ok">{message}</p>}</div>
 
       {rows.length === 0 ? (
-        <p className="ad-soft">{needle ? 'Ninguna cuenta coincide con “' + search.trim() + '”.' : 'Todavía no hay cuentas.'}</p>
+        <p className="rkp-soft">{needle ? 'Ninguna cuenta coincide con “' + search.trim() + '”.' : 'Todavía no hay cuentas.'}</p>
       ) : (
-        <div className="ad-list">
+        <div className="rkp-list">
           {rows.map((ws) => {
             const state = accountState(ws)
             const open = openId === ws.id
             return (
-              <div className="ad-row" key={ws.id}>
-                <button type="button" className="ad-row-main" aria-expanded={open} onClick={() => { setOpenId(open ? null : ws.id); setMessage('') }}>
+              <div className="rkp-row" key={ws.id}>
+                <button type="button" className="rkp-row-main" aria-expanded={open} onClick={() => { setOpenId(open ? null : ws.id); setMessage('') }}>
                   <span>
-                    <span className="ad-row-name">{ws.name}</span><br />
-                    <span className="ad-row-mail">{mailOf(ws)}</span>
+                    <span className="rkp-row-name">{ws.name}</span><br />
+                    <span className="rkp-row-mail">{mailOf(ws)}</span>
                   </span>
-                  <span className={'ad-state ' + state.kind}>{state.label}</span>
-                  <span className="ad-soft">
+                  <span className={'rkp-state ' + state.kind}>{state.label}</span>
+                  <span className="rkp-soft">
                     {state.expiresAt ? 'Vence el ' + shortDate(state.expiresAt) : state.isPro ? 'Sin vencimiento' : ''}
                   </span>
-                  <span className="ad-chev" aria-hidden="true">›</span>
+                  <span className="rkp-chev" aria-hidden="true">›</span>
                 </button>
                 {open && (
                   <Detail key={JSON.stringify([ws.plan, ws.status, ws.name, ws.settings, ws.subscriptions])} ws={ws} state={state} plans={data.plans}

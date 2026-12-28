@@ -14,12 +14,12 @@ const STATUS = {
 export default function AdminPayments({ data }) {
   if (!data) return <Loading />
   if (data.payments.length === 0) {
-    return <p className="ad-soft">Todavía no hay pagos. Aparecen aquí apenas Mercado Pago avisa a Retroke.</p>
+    return <p className="rkp-soft">Todavía no hay pagos. Aparecen aquí apenas Mercado Pago avisa a Retroke.</p>
   }
   return (
     <>
-      <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Pagos">
-        <table className="ad-table">
+      <div className="rkp-table-wrap" tabIndex={0} role="region" aria-label="Pagos">
+        <table className="rkp-table">
           <thead><tr><th>Fecha</th><th>Cuenta</th><th>Estado</th><th className="num">Monto</th><th>N.º en Mercado Pago</th></tr></thead>
           <tbody>
             {data.payments.map((p) => {
@@ -29,7 +29,7 @@ export default function AdminPayments({ data }) {
                 <tr key={p.id}>
                   <td>{shortDate(p.created_at)}</td>
                   <td>{ws ? ws.name : 'Cuenta eliminada'}</td>
-                  <td><span className={'ad-state ' + kind}>{label}</span></td>
+                  <td><span className={'rkp-state ' + kind}>{label}</span></td>
                   <td className="num">{money(p.amount)}</td>
                   <td>{p.provider_ref}</td>
                 </tr>
@@ -38,7 +38,7 @@ export default function AdminPayments({ data }) {
           </tbody>
         </table>
       </div>
-      {data.payments.length === 200 && <p className="ad-soft">Se muestran los 200 pagos más recientes.</p>}
+      {data.payments.length === 200 && <p className="rkp-soft">Se muestran los 200 pagos más recientes.</p>}
     </>
   )
 }

@@ -57,18 +57,18 @@ function LoginGate() {
   }
 
   return (
-    <div className="ad-gate">
+    <div className="rkp-gate">
       <div>
-        <h1 className="ad-title">Administración de Retroke</h1>
+        <h1 className="rkp-title">Administración de Retroke</h1>
         {status === 'sent' ? (
           <p role="status">Te enviamos un link a {email.trim()}. Ábrelo en este mismo navegador.</p>
         ) : (
-          <form onSubmit={submit} className="ad-form">
-            <label className="ad-hint">Tu correo de administrador
-              <input className="ad-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <form onSubmit={submit} className="rkp-form">
+            <label className="rkp-hint">Tu correo de administrador
+              <input className="rkp-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </label>
-            <button className="ad-btn main ad-hint" disabled={status === 'sending'}>{status === 'sending' ? 'Enviando...' : 'Enviar link de acceso'}</button>
-            {status === 'error' && <p className="ad-notice ad-hint" role="alert">No se pudo enviar el link. Espera un minuto e intenta de nuevo.</p>}
+            <button className="rkp-btn main rkp-hint" disabled={status === 'sending'}>{status === 'sending' ? 'Enviando...' : 'Enviar link de acceso'}</button>
+            {status === 'error' && <p className="rkp-notice rkp-hint" role="alert">No se pudo enviar el link. Espera un minuto e intenta de nuevo.</p>}
           </form>
         )}
       </div>
@@ -80,11 +80,11 @@ function NotAuthorized() {
   const auth = useAuth()
   const email = auth.session.user && auth.session.user.email
   return (
-    <div className="ad-gate">
+    <div className="rkp-gate">
       <div>
-        <h1 className="ad-title">Esta cuenta no es de administrador</h1>
-        <p className="ad-soft">{email ? 'Entraste como ' + email + '.' : 'Entraste como invitado.'} Para ver este panel, cambia a tu cuenta de administrador.</p>
-        <button type="button" className="ad-btn main" onClick={() => auth.signOut()}>Entrar con otra cuenta</button>
+        <h1 className="rkp-title">Esta cuenta no es de administrador</h1>
+        <p className="rkp-soft">{email ? 'Entraste como ' + email + '.' : 'Entraste como invitado.'} Para ver este panel, cambia a tu cuenta de administrador.</p>
+        <button type="button" className="rkp-btn main" onClick={() => auth.signOut()}>Entrar con otra cuenta</button>
       </div>
     </div>
   )
@@ -127,25 +127,25 @@ function Panel() {
   }, [owners, callApi])
 
   return (
-    <div className="ad-wrap">
-      <header className="ad-head">
-        <h1 className="ad-title">Administración de Retroke</h1>
-        <div className="ad-head-actions">
+    <div className="rkp-wrap">
+      <header className="rkp-head">
+        <h1 className="rkp-title">Administración de Retroke</h1>
+        <div className="rkp-head-actions">
           <ThemeToggle />
-          <button type="button" className="ad-btn" onClick={() => auth.signOut()}>Salir</button>
+          <button type="button" className="rkp-btn" onClick={() => auth.signOut()}>Salir</button>
         </div>
       </header>
 
-      <nav className="ad-tabs" aria-label="Secciones">
+      <nav className="rkp-tabs" aria-label="Secciones">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
 
       {error && (
-        <div className="ad-notice" role="alert">
+        <div className="rkp-notice" role="alert">
           <p>{error}</p>
-          <button type="button" className="ad-link" onClick={reload}>Volver a cargar</button>
+          <button type="button" className="rkp-link" onClick={reload}>Volver a cargar</button>
         </div>
       )}
 
@@ -167,9 +167,9 @@ function Panel() {
 export default function AdminPanel() {
   const auth = useAuth()
   return (
-    <div className="ad-page">
+    <div className="rkp-page">
       <style>{ADMIN_CSS}</style>
-      {auth.loading ? <div className="ad-gate"><p role="status">Cargando...</p></div>
+      {auth.loading ? <div className="rkp-gate"><p role="status">Cargando...</p></div>
         : !auth.session ? <LoginGate />
           : !auth.isGlobalAdmin ? <NotAuthorized />
             : <Panel />}

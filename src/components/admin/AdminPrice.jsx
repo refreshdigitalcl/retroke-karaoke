@@ -6,7 +6,7 @@ import { errorText, Loading, money } from './adminShared.jsx'
 export default function AdminPrice({ data, reload }) {
   const plan = data && data.plans.find((p) => p.workspace_type === 'HOME' && p.code === 'PRO')
   if (!data) return <Loading />
-  if (!plan) return <p className="ad-notice" role="alert">No se encontró el plan Retroke Pro.</p>
+  if (!plan) return <p className="rkp-notice" role="alert">No se encontró el plan Retroke Pro.</p>
   return <PriceForm key={plan.price_monthly} plan={plan} reload={reload} />
 }
 
@@ -26,19 +26,19 @@ function PriceForm({ plan, reload }) {
   }
 
   return (
-    <form className="ad-price" onSubmit={submit}>
-      <p className="ad-label">Retroke Pro, 30 días</p>
-      <p className="ad-income-value">{money(current)}</p>
-      <div className="ad-form ad-block">
+    <form className="rkp-price" onSubmit={submit}>
+      <p className="rkp-label">Retroke Pro, 30 días</p>
+      <p className="rkp-income-value">{money(current)}</p>
+      <div className="rkp-form rkp-block">
         <label>Nuevo precio en pesos
-          <input className="ad-input" type="number" inputMode="numeric" min="1" step="1" value={value} onChange={(e) => setValue(e.target.value)} required />
+          <input className="rkp-input" type="number" inputMode="numeric" min="1" step="1" value={value} onChange={(e) => setValue(e.target.value)} required />
         </label>
-        <button className="ad-btn main" disabled={busy || !valid || next === current}>
+        <button className="rkp-btn main" disabled={busy || !valid || next === current}>
           {busy ? 'Guardando...' : valid && next !== current ? 'Cambiar a ' + money(next) : 'Cambiar precio'}
         </button>
-        <p className="ad-soft ad-hint">Cambia al instante en la página de precios y en los próximos pagos. Quienes ya pagaron conservan sus días.</p>
+        <p className="rkp-soft rkp-hint">Cambia al instante en la página de precios y en los próximos pagos. Quienes ya pagaron conservan sus días.</p>
       </div>
-      {error && <p className="ad-notice" role="alert">{error}</p>}
+      {error && <p className="rkp-notice" role="alert">{error}</p>}
     </form>
   )
 }
