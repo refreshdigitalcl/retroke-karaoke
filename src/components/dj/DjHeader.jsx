@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import ThemeToggle from '../ThemeToggle'
 
 const PLAN = {
   PREMIUM: { label: 'Premium', color: '#F4D03F' },
   PRO: { label: 'Pro', color: '#8B5CF6' }
 }
 
-// Arriba queda solo lo que se usa durante la noche: el PIN, la pantalla de la
-// tele y finalizar. Todo lo demas vive en "Más".
+// Arriba queda solo lo que se usa durante la noche: el PIN, finalizar y el
+// perfil de quien maneja el karaoke. Todo lo demas vive en "Más".
 // actions: [{ label, onClick, danger }] para el menu.
-export default function DjHeader({ logo, venueName, sessionName, plan, pin, onOpenScreen, onFinish, finishing, actions, children }) {
+export default function DjHeader({ logo, venueName, sessionName, plan, pin, avatar, onProfile, onFinish, finishing, actions, children }) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const toggleRef = useRef(null)
@@ -54,10 +53,15 @@ export default function DjHeader({ logo, venueName, sessionName, plan, pin, onOp
             PIN <strong>{pin}</strong>
           </p>
         )}
-        <button type="button" className="djh-screen" onClick={onOpenScreen}>Abrir en la tele</button>
         {children}
         <button type="button" className="djh-finish" onClick={onFinish} disabled={finishing}>
           {finishing ? 'Finalizando...' : 'Finalizar noche'}
+        </button>
+        <button type="button" className="djh-profile" onClick={onProfile}>
+          <span>{avatar ? <img src={avatar} alt="" /> : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21a8.5 8.5 0 0 1 17 0z" /></svg>
+          )}</span>
+          Mi perfil
         </button>
         <div className="djh-menu" ref={menuRef}>
           <button type="button" ref={toggleRef} className="djh-toggle" aria-expanded={open} aria-controls="djh-list" onClick={() => setOpen(!open)}>
@@ -73,7 +77,6 @@ export default function DjHeader({ logo, venueName, sessionName, plan, pin, onOp
                   {a.label}
                 </button>
               ))}
-              <div className="djh-theme"><span>Tema claro u oscuro</span><ThemeToggle /></div>
             </div>
           )}
         </div>
@@ -93,8 +96,10 @@ export default function DjHeader({ logo, venueName, sessionName, plan, pin, onOp
         .djh-pin { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(244,208,63,0.5); background: rgba(244,208,63,0.12); color: var(--text-secondary); font-size: 14px; }
         .djh-pin strong { color: var(--text-primary); font-size: 20px; letter-spacing: 3px; }
         .djh-actions button { min-height: 44px; font-size: 14px; font-weight: 600; }
-        .djh-screen, .djh-finish, .djh-toggle { padding: 0 16px; border-radius: 12px; border: 1px solid transparent; }
-        .djh-screen { background: #7C4DEB; color: #fff; }
+        .djh-profile, .djh-finish, .djh-toggle { padding: 0 16px; border-radius: 12px; border: 1px solid transparent; }
+        .djh-profile { display: flex; align-items: center; justify-content: center; gap: 8px; padding-left: 7px; background: #7C4DEB; color: #fff; }
+        .djh-profile span { width: 30px; height: 30px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(0,0,0,0.25); }
+        .djh-profile img { width: 100%; height: 100%; object-fit: cover; }
         .djh-finish { border-color: var(--accent-magenta); color: var(--text-primary); }
         .djh-finish:disabled { opacity: 0.5; }
         .djh-toggle { display: flex; align-items: center; gap: 8px; border-color: var(--border); color: var(--text-primary); }
@@ -103,8 +108,6 @@ export default function DjHeader({ logo, venueName, sessionName, plan, pin, onOp
         .djh-list > button { width: 100%; padding: 0 12px; border-radius: 10px; color: var(--text-primary); text-align: left; font-weight: 500; }
         .djh-list > button:hover { background: var(--bg-card-alt); }
         .djh-list > .djh-danger { color: var(--accent-magenta); }
-        .djh-theme { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; color: var(--text-secondary); font-size: 14px; }
-        .djh-theme button { min-height: 0; }
         .djh button:focus-visible { outline: 3px solid #F4D03F; outline-offset: 2px; }
         @media (max-width: 639px) {
           .djh-actions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

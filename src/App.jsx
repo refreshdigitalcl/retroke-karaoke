@@ -1,7 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
-import { ThemeProvider } from './contexts/ThemeContext'
 import { KaraokeSessionProvider } from './contexts/KaraokeSessionContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { WORLD_ENABLED } from './lib/features'
@@ -53,7 +52,6 @@ export default function App() {
   return (
     <AuthProvider>
       <Analytics />
-      <ThemeProvider>
         <KaraokeSessionProvider>
         <BrowserRouter>
           <Suspense fallback={<RouteFallback />}>
@@ -115,7 +113,6 @@ export default function App() {
           </Suspense>
         </BrowserRouter>
         </KaraokeSessionProvider>
-      </ThemeProvider>
     </AuthProvider>
   )
 }

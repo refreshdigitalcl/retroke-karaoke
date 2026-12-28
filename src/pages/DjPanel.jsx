@@ -5,7 +5,9 @@ import { checkYoutubeEmbeddable } from '../components/YouTubePlayer'
 import SimilarTrackSearch from '../components/SimilarTrackSearch'
 import { WORLD_ENABLED } from '../lib/features'
 import WorkspaceSelector, { useMyBars } from '../components/WorkspaceSelector'
+import DjAccount from '../components/dj/DjAccount'
 import DjHeader from '../components/dj/DjHeader'
+import DjScores from '../components/dj/DjScores'
 import DjStage from '../components/dj/DjStage'
 import { largeArtwork } from '../components/TurntableStage'
 import DjLiveModule from '../components/live/DjLiveModule'
@@ -1369,7 +1371,6 @@ function DjPanelInner() {
   var trialAvailable = workspacePlan === 'FREE' && subExpiry && subExpiry.status === 'active' && !subExpiry.trial_used
 
   var menuActions = [
-    { label: 'Mi perfil', onClick: function () { setShowProfile(true) } },
     { label: showHistory ? 'Ocultar noches anteriores' : 'Ver noches anteriores', onClick: handleToggleHistory }
   ]
   if (workspaceType === 'BAR' && workspacePlan === 'PRO') {
@@ -1409,12 +1410,13 @@ function DjPanelInner() {
       />
       <div className="relative max-w-6xl mx-auto">
       <DjHeader
-        logo={session.hasFeature('custom_branding') && session.logoUrl ? session.logoUrl : djAvatarUrl}
+        logo={session.hasFeature('custom_branding') && session.logoUrl ? session.logoUrl : ''}
+        avatar={djAvatarUrl}
+        onProfile={function () { setShowProfile(true) }}
         venueName={barName}
         sessionName={activeSessionName}
         plan={workspacePlan}
         pin={activeSessionPin}
-        onOpenScreen={openScreen}
         onFinish={handleCloseSession}
         finishing={closing}
         actions={menuActions}
@@ -1532,60 +1534,8 @@ function DjPanelInner() {
         </div>
       )}
 
-      {trialAvailable && (
-        <div
-          className="relative z-10 rounded-2xl p-5 mb-6 flex items-center justify-between flex-wrap gap-3"
-          style={{ background: 'linear-gradient(90deg, rgba(233,30,140,0.14), rgba(139,92,246,0.14))', border: '1.5px solid rgba(244,208,63,0.5)' }}
-        >
-          <div>
-            <p className="text-base font-bold" style={{ color: '#F4D03F' }}>🎁 Prueba PRO gratis por 1 día</p>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Desbloquea todas las funciones PRO por 24 horas, sin costo. Puedes hacerlo una sola vez.
-            </p>
-            {renewError && <p className="text-xs mt-1" style={{ color: 'var(--accent-magenta)' }}>{renewError}</p>}
-          </div>
-          <button
-            onClick={startProTrial}
-            disabled={startingTrial}
-            className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
-            style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
-          >
-            {startingTrial ? 'Activando...' : 'Probar PRO ahora'}
-          </button>
-        </div>
-      )}
-
-      {workspacePlan === 'FREE' && subExpiry && !trialAvailable && (
-        <BuyProCard onBuy={upgradeToRealPro} loading={startingTrial} error={renewError} />
-      )}
-
-      {subExpiry && subExpiry.status === 'trial' && (function () {
-        var days = Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-        var hoursLeft = Math.max(0, Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60)))
-        return (
-          <div
-            className="relative z-10 rounded-2xl p-5 mb-6 flex items-center justify-between flex-wrap gap-3"
-            style={{ background: 'rgba(126,217,87,0.1)', border: '1.5px solid rgba(126,217,87,0.5)' }}
-          >
-            <div>
-              <p className="text-base font-bold" style={{ color: 'var(--accent-green)' }}>✨ Estás probando PRO</p>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Te quedan {hoursLeft} {hoursLeft === 1 ? 'hora' : 'horas'}. Cuando termine, vuelves a FREE automáticamente.
-              </p>
-            </div>
-            <button
-              onClick={upgradeToRealPro}
-              disabled={startingTrial}
-              className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
-              style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)' }}
-            >
-              {startingTrial ? 'Cargando...' : 'Comprar 30 días'}
-            </button>
-          </div>
-        )
-      })()}
-
-      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <div className={'djl' + (vocalResults.length === 0 && ratings.length === 0 && !showHistory ? ' djl-even' : '')}>
+      <div className="djl-stage">
       <DjStage
         singer={currentSinger}
         next={queue[0]}
@@ -1606,21 +1556,23 @@ function DjPanelInner() {
           <VocalScoreBadge queueEntryId={currentSinger.id} />
         )}
       </DjStage>
+      </div>
 
+      <div className="djl-side">
       <section
-        className="rounded-3xl border p-4 sm:p-5"
+        className="djl-queue rounded-3xl border p-4 sm:p-5"
         style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-            {queue.length === 0 ? 'Cola vacía' : queue.length + ' en la cola'}
+            {queue.length === 0 ? 'Cola de cantantes' : queue.length + ' en la cola'}
           </h2>
         </div>
 
         <div className="flex flex-col gap-2">
           {queue.length === 0 && (
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              No hay nadie esperando. Comparte el QR para que la gente se anote.
+            <p className="text-base" style={{ color: 'var(--text-secondary)' }}>
+              Aquí verás a quienes se anoten, en orden de llegada.
             </p>
           )}
           {queue.map(function (entry, index) {
@@ -1640,154 +1592,50 @@ function DjPanelInner() {
           })}
         </div>
       </section>
+
+      {subExpiry && (
+        <div className="djl-account">
+          <DjAccount
+            plan={workspacePlan}
+            subscription={subExpiry}
+            trialAvailable={trialAvailable}
+            loading={startingTrial}
+            error={renewError}
+            onTrial={startProTrial}
+            onBuy={upgradeToRealPro}
+          />
+        </div>
+      )}
       </div>
 
-      {showHistory && (
-        <div className="mt-6" ref={historyRef}>
-          <HistoryPanel sessions={pastSessions} />
-        </div>
-      )}
-
-      {trialAvailable && (
-        <div className="mt-6">
-          <BuyProCard onBuy={upgradeToRealPro} loading={startingTrial} error="" />
-        </div>
-      )}
-
-      {workspaceType === 'HOME' && vocalResults.length > 0 && (
-        <section
-          className="rounded-2xl border-2 p-5 mt-6 relative overflow-hidden"
-          style={{
-            borderColor: 'rgba(244,208,63,0.5)',
-            background: 'linear-gradient(135deg, rgba(139,92,246,0.10), rgba(233,30,140,0.08))',
-            boxShadow: '0 0 30px -8px rgba(244,208,63,0.5)'
-          }}
-        >
-          <p className="text-xs uppercase tracking-wide mb-3 flex items-center gap-2" style={{ color: '#F4D03F' }}>
-            ⭐ Retroke Scores de esta sesión
-          </p>
-          <div className="flex flex-col gap-2.5">
-            {vocalResults.map(function (r) {
-              var entry = r.queue_entries
-              var scoreColor = r.final_score >= 80 ? '#7ED957' : r.final_score >= 55 ? '#F4D03F' : '#E9544A'
-              return (
-                <div
-                  key={r.id}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-                  style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(139,92,246,0.3)' }}
-                >
-                  <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-base overflow-hidden shrink-0"
-                    style={{ background: 'var(--accent-purple)' }}
-                  >
-                    {entry && entry.photo ? (
-                      <img src={entry.photo} alt="" className="w-full h-full object-cover" />
-                    ) : entry ? (
-                      entry.avatar
-                    ) : (
-                      '🎤'
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate" style={{ color: 'var(--text-primary)' }}>
-                      {entry ? entry.name : 'Cantante'}
-                    </p>
-                    <p className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>
-                      🎯{r.pitch_score} 🥁{r.rhythm_score} 🎵{r.stability_score} 🔥{r.energy_score}
-                    </p>
-                  </div>
-                  <div
-                    className="shrink-0 text-lg font-extrabold px-3 py-1 rounded-full"
-                    style={{ color: scoreColor, border: '2px solid ' + scoreColor, boxShadow: '0 0 10px -2px ' + scoreColor }}
-                  >
-                    {r.final_score}
-                  </div>
-                </div>
-              )
-            })}
+      <div className="djl-scores">
+        <DjScores vocalResults={vocalResults} ratings={ratings} showVocal={workspaceType === 'HOME'} />
+        {showHistory && (
+          <div ref={historyRef}>
+            <HistoryPanel sessions={pastSessions} />
           </div>
-        </section>
-      )}
+        )}
+      </div>
+      </div>
 
-      {ratings.length > 0 && (
-        <section
-          className="rounded-2xl border p-5 mt-6"
-          style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}
-        >
-          <p className="text-xs uppercase tracking-wide mb-3" style={{ color: 'var(--accent-yellow)' }}>
-            Calificaciones de esta sesion
-          </p>
-          <div className="flex flex-col gap-1.5">
-            {ratings.map(function (r, i) {
-              return (
-                <div key={i} className="flex justify-between text-sm">
-                  <span style={{ color: 'var(--text-primary)' }}>
-                    {r.name} — {r.song}
-                  </span>
-                  <span style={{ color: 'var(--accent-yellow)' }}>{r.score}</span>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {subExpiry && (function () {
-        var isFree = workspacePlan === 'FREE'
-        // La fecha solo cuenta mientras la suscripcion este vigente (prueba, compra
-        // de 30 dias o plazo puesto por el administrador): son las unicas que corta
-        // check-expirations.js. Una fila antigua ya 'expired' no quita Pro.
-        var hasExpiry = subExpiry.expires_at && (subExpiry.status === 'trial' || subExpiry.status === 'active')
-        var days = hasExpiry ? Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null
-        var color = !hasExpiry ? 'var(--accent-green)' : days < 0 ? 'var(--accent-magenta)' : days <= 5 ? '#F4D03F' : 'var(--accent-green)'
-        var canRenew = !isFree && hasExpiry && subExpiry.status === 'active' && days <= 7
-        var planWord = subExpiry.status === 'trial' ? 'prueba PRO' : workspacePlan
-        return (
-          <section
-            className="rounded-2xl border p-5 mt-6 flex items-center justify-between flex-wrap gap-3"
-            style={{ background: 'var(--bg-card)', borderColor: color, boxShadow: '0 2px 20px -6px rgba(139,92,246,0.25)' }}
-          >
-            <div>
-              <p className="text-xs uppercase tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>
-                Tu cuenta
-              </p>
-              <p className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-                Plan {planWord}
-              </p>
-            </div>
-            <div className="text-right">
-              {!hasExpiry ? (
-                <p className="text-sm font-semibold" style={{ color: color }}>✓ Sin vencimiento</p>
-              ) : (
-                <p className="text-2xl font-extrabold" style={{ color: color }}>
-                  {days < 0 ? 'Vencido' : days === 0 ? 'Vence hoy' : days + (days === 1 ? ' día' : ' días')}
-                </p>
-              )}
-              {hasExpiry && (
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  {days < 0 ? 'Venció' : 'Vence'} el {new Date(subExpiry.expires_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}
-                </p>
-              )}
-            </div>
-            {canRenew && (
-              <div className="w-full flex items-center justify-between flex-wrap gap-3">
-                <p className="text-sm" style={{ color: renewError ? 'var(--accent-magenta)' : 'var(--text-secondary)' }}>
-                  {renewError || (days < 0 ? 'Renueva para seguir con Pro.' : 'Si renuevas ahora, los 30 días se suman a los que te quedan.')}
-                </p>
-                <button
-                  type="button"
-                  onClick={upgradeToRealPro}
-                  disabled={startingTrial}
-                  className="h-11 px-6 rounded-xl font-bold text-white disabled:opacity-60"
-                  style={{ background: 'var(--accent-magenta)' }}
-                >
-                  {startingTrial ? 'Cargando...' : 'Renovar 30 días'}
-                </button>
-              </div>
-            )}
-          </section>
-        )
-      })()}
+      {/* Dos columnas: escenario y puntajes a la izquierda, cola y plan a la
+          derecha. La segunda fila absorbe la diferencia de alto para que no
+          queden espacios entre bloques. En celular se apilan en orden de uso. */}
+      <style>{`
+        .djl { display: flex; flex-direction: column; gap: 20px; }
+        .djl > *, .djl-side > * { min-width: 0; }
+        .djl-side { display: contents; }
+        .djl-account { order: 2; }
+        .djl-scores { order: 1; }
+        @media (min-width: 1024px) {
+          .djl { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+          .djl-stage, .djl-scores { display: flex; flex-direction: column; }
+          .djl-stage > * { flex: 1; }
+          .djl-even .djl-queue { flex: 1; }
+          .djl-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 20px; }
+          .djl-account, .djl-scores { order: 0; }
+        }
+      `}</style>
       </div>
     </div>
   )
@@ -1879,10 +1727,10 @@ function QueueRowAdmin(props) {
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-base font-semibold flex items-center flex-wrap gap-x-2" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-base font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>
               {showPresence && (
                 <span
-                  className="inline-block w-2 h-2 rounded-full shrink-0"
+                  className="inline-block w-2 h-2 rounded-full mr-2 align-middle"
                   style={{
                     background: presenceStatus === 'green' ? '#7ED957' : presenceStatus === 'yellow' ? '#F4D03F' : '#E9544A',
                     boxShadow: '0 0 6px 1px ' + (presenceStatus === 'green' ? 'rgba(126,217,87,0.7)' : presenceStatus === 'yellow' ? 'rgba(244,208,63,0.7)' : 'rgba(233,84,74,0.7)')
@@ -1890,10 +1738,10 @@ function QueueRowAdmin(props) {
                   title={presenceStatus === 'green' ? 'Conectado' : presenceStatus === 'yellow' ? 'Reconectando' : 'Desconectado'}
                 />
               )}
-              {entry.name}
+              {entry.name}{' '}
               {showPresence && (
                 <span
-                  className="text-xs font-normal shrink-0"
+                  className="text-xs font-normal ml-1 inline-block"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   {entry.micReady ? 'Micrófono listo' : 'Preparándose'}

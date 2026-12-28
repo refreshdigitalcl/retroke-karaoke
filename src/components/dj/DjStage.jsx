@@ -45,7 +45,7 @@ export default function DjStage(props) {
   if (mode === 'queue') {
     main = next
       ? { label: 'Llamar a ' + next.name, onClick: () => props.onCall(next.id) }
-      : { label: 'Mostrar el QR en la tele', onClick: props.onOpenScreen }
+      : { label: 'Abrir Sala de Karaoke', onClick: props.onOpenScreen }
   } else if (mode === 'called') main = { label: 'Iniciar presentación', onClick: props.onStart, disabled: waitingMic }
   else if (mode === 'reactions') main = { label: 'Terminar y pedir votos', onClick: props.onFinish }
   else if (mode === 'rating') main = { label: 'Cerrar votación', onClick: props.onCloseVoting }
@@ -80,7 +80,7 @@ export default function DjStage(props) {
             <p className="djs-artist">{person.artistName || (singer ? 'Buscando al artista...' : '')}</p>
           </>
         ) : (
-          <p className="djs-artist">Tus invitados escanean el QR y se anotan solos.</p>
+          <p className="djs-artist">Abre la sala en la tele: tus invitados escanean el QR y se anotan solos.</p>
         )}
 
         {mode === 'called' && needsMic && <MicStatus ready={micReady} name={singer.name} />}
@@ -111,19 +111,20 @@ export default function DjStage(props) {
           </button>
         )}
 
-        {singer && (
+        {person && (
           <div className="djs-more">
             {waitingMic && (
               <button type="button" onClick={props.onStart} title="Úsalo si la persona ya está lista pero la señal no llegó">
                 Iniciar sin micrófono
               </button>
             )}
-            {mode === 'called' && singer.videoId && (
+            {mode === 'called' && person.videoId && (
               <button type="button" onClick={props.onCheckVideo} disabled={checkStatus === 'checking'}>
                 {checkStatus === 'checking' ? 'Verificando...' : 'Verificar video'}
               </button>
             )}
             {release && <button type="button" onClick={props.onRelease}>{release}</button>}
+            <button type="button" onClick={props.onOpenScreen}>Abrir Sala de Karaoke</button>
           </div>
         )}
       </div>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
-import ThemeToggle from '../components/ThemeToggle'
 import AdminOverview from '../components/admin/AdminOverview'
 import AdminClients from '../components/admin/AdminClients'
 import AdminPayments from '../components/admin/AdminPayments'
@@ -131,7 +130,6 @@ function Panel() {
       <header className="rkp-head">
         <h1 className="rkp-title">Administración de Retroke</h1>
         <div className="rkp-head-actions">
-          <ThemeToggle />
           <button type="button" className="rkp-btn" onClick={() => auth.signOut()}>Salir</button>
         </div>
       </header>

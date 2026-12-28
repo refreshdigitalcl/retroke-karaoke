@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useKaraokeSession } from '../contexts/KaraokeSessionContext'
 import { MEME_REACTIONS } from '../lib/memeReactions'
-import ThemeToggle from '../components/ThemeToggle'
 
 export default function ReactForm() {
   const { currentSinger, screenMode, addReaction, reactionEmojis, hasFeature } = useKaraokeSession()
@@ -129,10 +128,6 @@ export default function ReactForm() {
         className="relative z-10 max-w-sm w-full rounded-3xl border-2 border-purple-500 p-7 text-center"
         style={{ background: 'rgba(23, 23, 23, 0.9)' }}
       >
-        <div className="flex justify-end mb-2">
-          <ThemeToggle />
-        </div>
-
         <div
           className="w-24 h-24 rounded-full overflow-hidden flex items-center justify-center text-4xl bg-pink-600 mx-auto mb-4 border-4 border-purple-400 spin-vinyl"
           style={{ boxShadow: '0 0 26px 6px rgba(139, 92, 246, 0.6)' }}
