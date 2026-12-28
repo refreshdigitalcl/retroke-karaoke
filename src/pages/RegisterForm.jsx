@@ -1566,10 +1566,10 @@ export default function RegisterForm() {
       <div className="min-h-screen flex items-center justify-center px-6" style={{ background: 'var(--bg-page)' }}>
         <div className="max-w-sm w-full rounded-3xl border p-8 text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
           <p className="text-lg font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-            {barName || 'Este bar'}
+            {barName || 'Aún no empieza el karaoke'}
           </p>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            No hay una sesion de karaoke activa en este momento. Vuelve a intentarlo cuando empiece la noche.
+            No hay una sesión de karaoke activa en este momento. Vuelve a escanear el QR cuando empiece la noche.
           </p>
         </div>
       </div>

@@ -255,7 +255,7 @@ export default function ReactForm() {
         )}
 
         <p className="text-xs mt-2 text-neutral-500">
-          Tus reacciones aparecen en la pantalla del bar
+          Tus reacciones aparecen en la pantalla
         </p>
       </div>
 

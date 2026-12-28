@@ -304,7 +304,7 @@ export default function SessionHub() {
               <div className="w-full max-w-sm">
                 <RetrokeEmptyState
                   icon={<RetrokeIcon name="mic" size={30} glow />}
-                  message="No hay ninguna sala activa en este momento. Cuando un DJ inicie una sesion, va a aparecer aqui automaticamente."
+                  message="No hay ninguna sala activa en este momento. Cuando un DJ inicie una sesión, va a aparecer aquí automáticamente."
                 />
               </div>
             )}
