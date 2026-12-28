@@ -1943,7 +1943,10 @@ function DjPanelInner() {
 
       {subExpiry && (function () {
         var isFree = workspacePlan === 'FREE'
-        var hasExpiry = subExpiry.expires_at
+        // La fecha solo cuenta mientras la suscripcion este vigente (prueba, o un
+        // plazo puesto por el administrador): son las unicas que corta
+        // check-expirations.js. Una fila antigua ya 'expired' no quita Pro.
+        var hasExpiry = subExpiry.expires_at && (subExpiry.status === 'trial' || subExpiry.status === 'active')
         var days = hasExpiry ? Math.ceil((new Date(subExpiry.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null
         var color = !hasExpiry ? 'var(--accent-green)' : days < 0 ? 'var(--accent-magenta)' : days <= 5 ? '#F4D03F' : 'var(--accent-green)'
         var planWord = subExpiry.status === 'trial' ? 'prueba PRO' : workspacePlan
