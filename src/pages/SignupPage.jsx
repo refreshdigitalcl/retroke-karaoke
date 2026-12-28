@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { signupEmailProblem } from '../lib/signupEmail'
 
 export default function SignupPage() {
   var auth = useAuth()
@@ -61,8 +62,11 @@ export default function SignupPage() {
     setStatus('creating')
     setError('')
 
-    auth
-      .signUpWithPassword(email, password)
+    signupEmailProblem(email)
+      .then(function (problem) {
+        if (problem) throw new Error(problem)
+        return auth.signUpWithPassword(email.trim(), password)
+      })
       .then(function (signUpResult) {
         if (signUpResult.error) throw signUpResult.error
         var user = signUpResult.data.user
