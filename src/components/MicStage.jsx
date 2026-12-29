@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 // Micrófono de mano en neón dentro de un aro de luces, para las salas de la portada.
 // Usa las mismas luces de la tornamesa del panel DJ. La carátula de la canción
 // va detrás, oscurecida. Cuando alguien canta (singing) el aro se mueve como un
-// ecualizador y salen ondas; si no, queda quieto y más tenue.
+// ecualizador y salen ondas; si no, queda quieto y más tenue. En la sala de espera
+// de la tele (live) gira el aro completo, que pesa menos que animar cada luz.
 const TICKS = 60
 
 function tickColor(i) {
@@ -52,13 +53,13 @@ function HandMic() {
   )
 }
 
-export default function MicStage({ artwork, singing }) {
+export default function MicStage({ artwork, singing, live }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [artwork])
 
   return (
-    <div className={'mic' + (singing ? ' is-singing' : '')} aria-hidden="true">
-      {singing && <><span className="mic-wave" /><span className="mic-wave mic-wave-2" /></>}
+    <div className={'mic' + (singing ? ' is-singing' : '') + (live ? ' is-live' : '')} aria-hidden="true">
+      {(singing || live) && <><span className="mic-wave" /><span className="mic-wave mic-wave-2" /></>}
       <svg className="mic-ring" viewBox="0 0 100 100">
         {Array.from({ length: TICKS }).map((_, i) => (
           <line
@@ -80,25 +81,31 @@ export default function MicStage({ artwork, singing }) {
         <HandMic />
       </div>
       <style>{`
-        .mic { position: relative; width: 100%; aspect-ratio: 1; }
-        .mic-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .mic { position: relative; width: 100%; }
+        .mic::before { content: ''; display: block; padding-top: 100%; }
+        .mic-ring { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .mic-ring line { opacity: 0.4; }
         .is-singing .mic-ring line { animation: micTick 1.2s ease-in-out infinite; }
-        .mic-disc { position: absolute; inset: 10%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #3a1450, #0b0714 75%); }
-        .mic-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.34) saturate(1.25); }
-        .mic-neon { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+        .mic-disc { position: absolute; top: 10%; right: 10%; bottom: 10%; left: 10%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #3a1450, #0b0714 75%); }
+        .mic-art { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.34) saturate(1.25); }
+        .mic-neon { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
         .mic-glow { stroke-width: 7; opacity: 0.28; }
         .mic-tube { stroke-width: 2.6; }
         .mic-tube .mic-mesh { stroke-width: 1.5; opacity: 0.85; }
         .mic-glow .mic-mesh { stroke-width: 3; }
         .is-singing .mic-neon { animation: micBeat 1.2s ease-in-out infinite; }
-        .mic-wave { position: absolute; inset: 8%; border-radius: 50%; border: 2px solid #E91E8C; opacity: 0; animation: micWave 2.4s ease-out infinite; }
+        .mic-wave { position: absolute; top: 8%; right: 8%; bottom: 8%; left: 8%; border-radius: 50%; border: 2px solid #E91E8C; opacity: 0; animation: micWave 2.4s ease-out infinite; }
         .mic-wave-2 { border-color: #8B5CF6; animation-delay: 1.2s; }
+        .is-live .mic-ring { animation: micTurn 24s linear infinite; }
+        .is-live .mic-ring line { opacity: 1; }
+        .is-live .mic-neon { animation: micSway 3.6s ease-in-out infinite; }
+        @keyframes micTurn { to { transform: rotate(360deg); } }
+        @keyframes micSway { 0%, 100% { transform: rotate(-9deg) scale(1); } 50% { transform: rotate(9deg) scale(1.08); } }
         @keyframes micTick { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
         @keyframes micBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
         @keyframes micWave { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
         @media (prefers-reduced-motion: reduce) {
-          .is-singing .mic-ring line, .is-singing .mic-neon, .mic-wave { animation: none; }
+          .is-singing .mic-ring line, .is-singing .mic-neon, .mic-wave, .is-live .mic-ring, .is-live .mic-neon { animation: none; }
           .is-singing .mic-ring line { opacity: 1; }
         }
       `}</style>
