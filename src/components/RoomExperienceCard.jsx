@@ -1,204 +1,79 @@
-import RetrokeIcon from './retroke/RetrokeIcon'
+import { Turntable, TURNTABLE_STEPS, largeArtwork } from './TurntableStage'
 
-// RoomExperienceCard -- reemplazo de la tarjeta de sala plana que vivia en
-// SessionHub.jsx (icono + nombre + flecha en un rectangulo generico). Usa
-// el mismo vocabulario visual de RetrokeSection (linea de acento superior,
-// superficie de vidrio, glow por color de marca) pero como boton clickeable
-// en vez de una seccion de contenido, y con jerarquia real: la sala mas
-// activa puede pasar variant="hero" y ocupar mas espacio con mas presencia.
+// Sala activa en la portada, con el mismo estilo del panel Karaoke DJ: la
+// tornamesa muestra la caratula de lo que suena y el brazo baja cuando alguien
+// esta cantando. No se muestra el nombre de quien canta: la portada es publica.
 //
-// No cambia logica: sigue recibiendo el mismo objeto `session` que ya
-// arma useActiveSessions() en SessionHub.jsx (id/name/pin/placeName/kind/
-// href) y un onSelect(session) que decide si abre el PinGate o navega
-// directo -- eso no se toca aca.
+// Con una sola sala activa (variant="hero") ocupa todo el ancho; con varias es
+// una tarjeta compacta. onSelect decide si pide el PIN o entra directo.
+const KIND = { bar: 'Karaoke en un bar', dj: 'Karaoke con DJ', home: 'Karaoke en casa' }
 
-var KIND_MAP = {
-  bar: { icon: 'mic', accentRgb: '233,30,140', label: 'Bar' },
-  dj: { icon: 'headphones', accentRgb: '244,208,63', label: 'DJ' },
-  home: { icon: 'home', accentRgb: '126,217,87', label: 'Home' }
-}
+// Que decir de la cancion segun el momento de la noche (sessions.screen_mode).
+const NOW = { called: 'Ya viene: ', countdown: 'Ya viene: ', reactions: 'Suena ahora: ', rating: 'Recién cantaron: ', result: 'Recién cantaron: ' }
 
-export default function RoomExperienceCard(props) {
-  var session = props.session
-  var index = props.index || 0
-  var variant = props.variant || 'default'
-  var onSelect = props.onSelect
-
-  var kind = KIND_MAP[session.kind] || KIND_MAP.bar
-  var isHero = variant === 'hero'
+export default function RoomExperienceCard({ session, variant, onSelect }) {
+  const isHero = variant === 'hero'
+  const artwork = largeArtwork(session.artworkUrl)
+  const singing = session.screenMode === 'reactions'
+  const nowLabel = session.song ? NOW[session.screenMode] : null
+  const showSession = session.name && session.name !== session.placeName
 
   return (
-    <button
-      type="button"
-      onClick={function () { onSelect(session) }}
-      className={'rk-room-card' + (isHero ? ' is-hero' : '')}
-      style={{
-        animationDelay: (index * 0.07) + 's',
-        '--room-accent': 'rgb(' + kind.accentRgb + ')',
-        '--room-accent-14': 'rgba(' + kind.accentRgb + ',0.14)',
-        '--room-accent-16': 'rgba(' + kind.accentRgb + ',0.16)',
-        '--room-accent-45': 'rgba(' + kind.accentRgb + ',0.45)',
-        '--room-accent-55': 'rgba(' + kind.accentRgb + ',0.55)'
-      }}
-    >
-      <span className="rk-room-card-edge" aria-hidden="true" />
+    <article className={'room' + (isHero ? ' is-hero' : '')}>
+      {artwork && <div className="room-backdrop" style={{ backgroundImage: `url("${artwork}")` }} aria-hidden="true" />}
 
-      <span className="rk-room-card-icon">
-        <RetrokeIcon name={kind.icon} size={isHero ? 26 : 22} glow />
-      </span>
+      <div className="room-deck">
+        <Turntable artwork={artwork} phase={singing ? 'singing' : 'ready'} lit={Math.round(TURNTABLE_STEPS * (singing ? 0.75 : 0.3))} />
+      </div>
 
-      <span className="rk-room-card-body">
-        <span className="rk-room-card-kicker">{kind.label} · En vivo ahora</span>
-        <span className="rk-room-card-name">{session.placeName}</span>
-        <span className="rk-room-card-session">{session.name}</span>
-      </span>
+      <div className="room-info">
+        <p className="room-kind">{KIND[session.kind] || KIND.bar}</p>
+        <h2 className="room-name">{session.placeName}</h2>
+        {showSession && <p className="room-session">{session.name}</p>}
+        <p className="room-now">
+          {nowLabel ? <>{nowLabel}<strong>{session.song}</strong></> : 'La próxima canción puede ser la tuya'}
+        </p>
+      </div>
 
-      <span className="rk-room-card-tail">
-        {session.pin && (
-          <span className="rk-room-card-lock" aria-label="Requiere PIN">
-            <RetrokeIcon name="lock" size={14} />
-          </span>
-        )}
-        <span className="rk-room-card-arrow" aria-hidden="true">→</span>
-      </span>
+      <div className="room-enter">
+        <button type="button" onClick={() => onSelect(session)} aria-label={'Entrar a ' + session.placeName}>Entrar a la sala</button>
+        {session.pin && <p>Pide el PIN de 4 números al DJ</p>}
+      </div>
 
       <style>{`
-        .rk-room-card {
-          position: relative;
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          width: 100%;
-          text-align: left;
-          padding: 18px 20px;
-          border-radius: var(--rk-radius-lg, 22px);
-          background: linear-gradient(150deg, rgba(255,255,255,0.05), rgba(10,6,16,0.85) 65%);
-          border: 1px solid var(--rk-border, rgba(255,255,255,0.1));
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
-          cursor: pointer;
-          animation: rkRoomCardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-          transition: transform 0.18s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-        }
-        @keyframes rkRoomCardIn {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .rk-room-card:hover,
-        .rk-room-card:focus-visible {
-          transform: translateY(-3px);
-          border-color: var(--room-accent-55);
-          box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.06),
-            0 14px 30px -14px rgba(0,0,0,0.8),
-            0 0 24px -8px var(--room-accent);
-        }
-        .rk-room-card:hover .rk-room-card-edge,
-        .rk-room-card:focus-visible .rk-room-card-edge {
-          opacity: 1;
-        }
-        .rk-room-card:hover .rk-room-card-arrow {
-          transform: translateX(3px);
-        }
+        .room { position: relative; overflow: hidden; container-type: inline-size; display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 16px; padding: 20px; border-radius: 24px; color: #fff; text-align: left; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.34), transparent 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.4), transparent 55%), #0b0714; border: 1px solid rgba(139,92,246,0.45); }
+        .room p { margin: 0; }
+        .room-backdrop { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.6); opacity: 0.18; }
+        .room-deck, .room-info, .room-enter { position: relative; min-width: 0; }
+        .room-kind { color: #F4D03F; font-size: 14px; font-weight: 600; line-height: 1.3; }
+        .room-name { margin: 4px 0 0; font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+        .room-session { margin-top: 2px !important; font-size: 14px; color: rgba(255,255,255,0.72); overflow-wrap: anywhere; }
+        .room-now { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 10px !important; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,0.72); overflow-wrap: anywhere; }
+        .room-now strong { color: #fff; font-weight: 600; }
+        .room-enter { grid-column: 1 / -1; text-align: center; }
+        .room-enter button { width: 100%; min-height: 52px; padding: 10px 20px; border-radius: 16px; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2; background: linear-gradient(90deg, #D4187E, #7C4DEB); box-shadow: 0 10px 34px -10px rgba(233,30,140,0.8); transition: transform 0.12s ease, filter 0.12s ease; }
+        .room-enter button:hover { filter: brightness(1.1); }
+        .room-enter button:active { transform: scale(0.98); }
+        .room-enter button:focus-visible { outline: 3px solid #F4D03F; outline-offset: 3px; }
+        .room-enter p { margin-top: 10px; font-size: 14px; color: rgba(255,255,255,0.72); }
 
-        .rk-room-card-edge {
-          content: '';
-          position: absolute;
-          left: 18px;
-          right: 18px;
-          top: 0;
-          height: 2px;
-          border-radius: var(--rk-radius-pill, 999px);
-          background: linear-gradient(90deg, transparent, var(--room-accent), transparent);
-          opacity: 0.55;
-          transition: opacity 0.25s ease;
-        }
-
-        .rk-room-card-icon {
-          flex-shrink: 0;
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--room-accent);
-          background: var(--room-accent-14);
-          border: 1.5px solid var(--room-accent-55);
-        }
-
-        .rk-room-card-body {
-          display: flex;
-          flex-direction: column;
-          min-width: 0;
-          flex: 1;
-          gap: 2px;
-        }
-        .rk-room-card-kicker {
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: var(--room-accent);
-        }
-        .rk-room-card-name {
-          font-family: var(--rk-font-display, 'Space Grotesk', sans-serif);
-          font-size: 16px;
-          font-weight: 700;
-          color: var(--rk-text, #fff);
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .rk-room-card-session {
-          font-size: 12.5px;
-          color: var(--rk-text-soft, rgba(255,255,255,0.55));
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .rk-room-card-tail {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-shrink: 0;
-        }
-        .rk-room-card-lock {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          color: var(--rk-yellow, #F4D03F);
-          background: rgba(244,208,63,0.12);
-          border: 1px solid rgba(244,208,63,0.4);
-        }
-        .rk-room-card-arrow {
-          font-size: 18px;
-          color: var(--room-accent);
-          transition: transform 0.18s ease;
-        }
-
-        .rk-room-card.is-hero {
-          padding: 26px 26px;
-          background: linear-gradient(150deg, var(--room-accent-16), rgba(10,6,16,0.92) 68%);
-          border-color: var(--room-accent-45);
-          box-shadow: 0 0 34px -14px var(--room-accent);
-        }
-        .rk-room-card.is-hero .rk-room-card-icon {
-          width: 60px;
-          height: 60px;
-        }
-        .rk-room-card.is-hero .rk-room-card-name {
-          font-size: 20px;
-          white-space: normal;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .rk-room-card { animation: none; }
+        .room.is-hero { grid-template-columns: minmax(200px, 320px) minmax(0, 1fr); grid-template-rows: auto auto; gap: 20px 40px; padding: 32px 36px; }
+        .is-hero .room-deck { grid-row: 1 / 3; display: flex; justify-content: center; }
+        .is-hero .room-info { align-self: end; }
+        .is-hero .room-enter { grid-column: 2; align-self: start; }
+        .is-hero .room-kind { font-size: 20px; font-weight: 700; text-shadow: 0 0 22px rgba(244,208,63,0.4); }
+        .is-hero .room-name { font-size: 40px; line-height: 1.1; }
+        .is-hero .room-session { font-size: 17px; margin-top: 6px !important; }
+        .is-hero .room-now { font-size: 17px; margin-top: 14px !important; }
+        .is-hero .room-enter button { min-height: 64px; border-radius: 18px; font-size: 19px; }
+        @media (max-width: 767px) {
+          .room.is-hero { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; text-align: center; }
+          .is-hero .room-deck { grid-row: auto; justify-self: center; width: min(100%, 240px); }
+          .is-hero .room-enter { grid-column: 1; }
+          .is-hero .room-name { font-size: 30px; }
+          .is-hero .room-kind { font-size: 18px; }
         }
       `}</style>
-    </button>
+    </article>
   )
 }

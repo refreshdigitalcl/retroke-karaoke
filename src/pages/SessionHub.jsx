@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRetrokeFont } from '../lib/fonts'
 import RetroNeonBg from '../components/RetroNeonBg'
-import RetrokeEmptyState from '../components/retroke/RetrokeEmptyState'
+import { Turntable } from '../components/TurntableStage'
 import RetrokeSkeleton from '../components/retroke/RetrokeSkeleton'
 import RetrokeIcon from '../components/retroke/RetrokeIcon'
 import { RETROKE_STYLES } from '../components/retroke/retrokeStyles'
@@ -67,6 +67,9 @@ function useActiveSessions() {
               id: r.id,
               name: r.name,
               pin: r.pin || null,
+              screenMode: r.screen_mode,
+              song: r.current_singer ? r.current_singer.song : null,
+              artworkUrl: r.current_singer ? r.current_singer.artworkUrl : null,
               placeName: isBar ? r.bars.name : (r.workspaces ? r.workspaces.name : 'Sin nombre'),
               kind: isBar ? 'bar' : (r.workspaces && r.workspaces.type === 'HOME' ? 'home' : 'dj'),
               href: isBar ? '/?bar=' + r.bars.slug : '/?ws=' + r.workspace_id
@@ -135,14 +138,11 @@ function PinGate(props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-6 bg-black/85 backdrop-blur-sm">
-      <div className="max-w-xs w-full rounded-3xl border-2 border-purple-500 bg-neutral-950 px-7 py-8 text-center pin-gate-in">
-        <p className="text-lg font-extrabold text-white mb-1">{session.placeName}</p>
-        <p className="text-sm text-yellow-400 mb-6">{session.name}</p>
-        <p className="text-sm text-neutral-400 mb-4">
-          Pide el PIN de 4 digitos al DJ
-        </p>
-        <div className="flex justify-center gap-2.5 mb-4">
+    <div className="pin-gate" role="dialog" aria-modal="true" aria-label={'PIN de ' + session.placeName}>
+      <div className="pin-card">
+        <h2>{session.placeName}</h2>
+        <p>Pide el PIN de 4 números al DJ</p>
+        <div className="pin-digits">
           {digits.map(function (d, i) {
             return (
               <input
@@ -150,42 +150,41 @@ function PinGate(props) {
                 id={'pin-digit-' + i}
                 type="text"
                 inputMode="numeric"
+                autoComplete="off"
+                aria-label={'Número ' + (i + 1) + ' del PIN'}
                 value={d}
                 autoFocus={i === 0}
+                className={error ? 'has-error' : ''}
                 onChange={function (e) { updateDigit(i, e.target.value) }}
                 onKeyDown={function (e) {
+                  if (e.key === 'Escape') onCancel()
                   if (e.key === 'Backspace' && !d && i > 0) {
                     var el = document.getElementById('pin-digit-' + (i - 1))
                     if (el) el.focus()
                   }
                 }}
-                className="w-12 h-14 text-2xl text-center rounded-xl border-2 font-extrabold text-white outline-none"
-                style={{
-                  background: 'rgba(139, 92, 246, 0.08)',
-                  borderColor: error ? '#E9544A' : 'rgba(139, 92, 246, 0.4)'
-                }}
               />
             )
           })}
         </div>
-        {error && (
-          <p className="text-sm mb-2" style={{ color: '#E9544A' }}>
-            PIN incorrecto, intenta de nuevo
-          </p>
-        )}
-        <button
-          onClick={onCancel}
-          className="text-xs underline text-neutral-500 mt-3"
-        >
-          Volver a la lista de salas
-        </button>
+        {error && <p className="pin-error" role="alert">Ese PIN no es. Revísalo e intenta de nuevo.</p>}
+        <button type="button" onClick={onCancel}>Volver a las salas</button>
       </div>
       <style>{`
-        .pin-gate-in { animation: pinGateIn 0.25s ease-out; }
-        @keyframes pinGateIn {
-          from { opacity: 0; transform: scale(0.94); }
-          to { opacity: 1; transform: scale(1); }
-        }
+        .pin-gate { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5,3,10,0.85); backdrop-filter: blur(6px); }
+        .pin-card { width: 100%; max-width: 360px; padding: 32px 24px 20px; border-radius: 24px; text-align: center; color: #fff; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.34), transparent 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.4), transparent 55%), #0b0714; border: 1px solid rgba(139,92,246,0.45); animation: pinGateIn 0.25s ease-out; }
+        .pin-card h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+        .pin-card p { margin: 8px 0 0; font-size: 15px; color: rgba(255,255,255,0.72); }
+        .pin-digits { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
+        .pin-digits input { width: 58px; height: 68px; border-radius: 16px; border: 2px solid rgba(139,92,246,0.6); background: rgba(255,255,255,0.07); color: #F4D03F; font-size: 30px; font-weight: 700; text-align: center; outline: none; }
+        .pin-digits input:focus { border-color: #F4D03F; }
+        .pin-digits input.has-error { border-color: #FF5DB4; }
+        .pin-card .pin-error { margin-top: 14px; font-weight: 600; color: #FF5DB4; }
+        .pin-card button { min-height: 44px; margin-top: 16px; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.88); }
+        .pin-card button:hover { background: rgba(255,255,255,0.1); }
+        .pin-card button:focus-visible { outline: 3px solid #F4D03F; }
+        @keyframes pinGateIn { from { opacity: 0; transform: scale(0.94); } }
+        @media (prefers-reduced-motion: reduce) { .pin-card { animation: none; } }
       `}</style>
     </div>
   )
@@ -266,72 +265,60 @@ export default function SessionHub() {
           <SelectionHero />
         </div>
 
-        {/* Panel (reusa las clases .rk-section / accent-green de
-            RETROKE_STYLES, mismo look "Retroke World" que ya se habia
-            aprobado: superficie + borde + linea de acento arriba) pero SIN
-            cabecera (eyebrow/titulo) -- el usuario pidio sacar el "Donde
-            cantar" y dejar la busqueda como elemento principal, no un
-            listado con encabezado. */}
-        <div className="rk-section rk-section-accent-green w-full rk-hub-panel">
-          <div className="relative w-full flex flex-col items-center" style={{ zIndex: 1 }}>
-            {sessions === null && (
-              <div className="w-full max-w-sm">
-                <RetrokeSkeleton lines={3} />
-              </div>
-            )}
+        <main className="rk-hub-rooms">
+          {sessions === null && (
+            <div className="w-full max-w-sm mx-auto">
+              <RetrokeSkeleton lines={3} />
+            </div>
+          )}
 
-            {sessions !== null && sessions.length > 0 && (
-              <div className="w-full max-w-xl mb-7 flex flex-col items-center">
-                {activeCount !== null && activeCount > 0 && (
-                  <span className="rk-hub-live-badge">
-                    <span className="rk-hub-live-dot" aria-hidden="true" />
-                    {activeCount === 1 ? '1 sala activa ahora' : activeCount + ' salas activas ahora'}
-                  </span>
-                )}
+          {sessions !== null && sessions.length === 0 && (
+            <section className="rk-hub-empty">
+              <div className="rk-hub-empty-deck"><Turntable artwork="" phase="ready" lit={8} /></div>
+              <h2>No hay salas activas</h2>
+              <p>Cuando un DJ abra una, aparecerá aquí sola.</p>
+              <a href="/dj">Abrir mi sala</a>
+            </section>
+          )}
+
+          {sessions !== null && sessions.length > 0 && (
+            <>
+              <div className="rk-hub-top">
+                <h1>
+                  <span className="rk-hub-live-dot" aria-hidden="true" />
+                  {activeCount === 1 ? '1 sala activa ahora' : activeCount + ' salas activas ahora'}
+                </h1>
                 <div className="rk-hub-search">
                   <RetrokeIcon name="search" size={18} className="rk-hub-search-icon" />
                   <input
-                    type="text"
+                    type="search"
                     value={query}
                     onChange={function (e) { setQuery(e.target.value) }}
-                    placeholder="Ingresa el nombre de tu sala para ingresar"
+                    placeholder="Busca tu sala"
+                    aria-label="Busca tu sala por nombre"
                   />
                 </div>
               </div>
-            )}
 
-            {sessions !== null && sessions.length === 0 && (
-              <div className="w-full max-w-sm">
-                <RetrokeEmptyState
-                  icon={<RetrokeIcon name="mic" size={30} glow />}
-                  message="No hay ninguna sala activa en este momento. Cuando un DJ inicie una sesión, va a aparecer aquí automáticamente."
-                />
-              </div>
-            )}
+              {filteredSessions.length === 0 && (
+                <p className="rk-hub-none">No encontramos ninguna sala con ese nombre.</p>
+              )}
 
-            {sessions !== null && sessions.length > 0 && filteredSessions.length === 0 && (
-              <p className="text-sm" style={{ color: 'var(--rk-text-faint)' }}>No encontramos ninguna sala con ese nombre.</p>
-            )}
-
-            {filteredSessions !== null && filteredSessions.length > 0 && (
-              <div
-                className={'rk-hub-grid' + (filteredSessions.length > 1 ? ' has-multiple' : '')}
-              >
-                {filteredSessions.map(function (s, i) {
+              <div className={'rk-hub-grid' + (filteredSessions.length > 1 ? ' has-multiple' : '')}>
+                {filteredSessions.map(function (s) {
                   return (
                     <RoomExperienceCard
                       key={s.id}
                       session={s}
-                      index={i}
                       variant={filteredSessions.length === 1 ? 'hero' : 'default'}
                       onSelect={handlePick}
                     />
                   )
                 })}
               </div>
-            )}
-          </div>
-        </div>
+            </>
+          )}
+        </main>
       </div>
 
       {selected && (
@@ -386,111 +373,31 @@ export default function SessionHub() {
           .rk-hub-hero-wrap { max-width: 980px; min-height: 520px; padding-bottom: 44px; }
         }
 
-        .rk-hub-grid {
-          width: 100%;
-          max-width: 1180px;
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 16px;
-          padding-bottom: 16px;
+        /* Zona de salas: mismo estilo del panel Karaoke DJ y las tarjetas. */
+        .rk-hub-rooms { width: 100%; padding-top: 14px; max-width: 1040px; font-family: 'Poppins', system-ui, sans-serif; color: #fff; padding-bottom: 72px; }
+        .rk-hub-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 18px; }
+        .rk-hub-top h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; line-height: 1.2; }
+        .rk-hub-live-dot { width: 11px; height: 11px; flex: none; border-radius: 50%; background: #7ED957; box-shadow: 0 0 10px 2px rgba(126,217,87,0.7); animation: rkHubDotPulse 1.8s ease-in-out infinite; }
+        @keyframes rkHubDotPulse { 50% { opacity: 0.4; } }
+        .rk-hub-search { position: relative; display: flex; align-items: center; flex: 0 1 340px; }
+        .rk-hub-search-icon { position: absolute; left: 18px; color: rgba(255,255,255,0.72); pointer-events: none; }
+        .rk-hub-search input { width: 100%; height: 52px; padding: 0 18px 0 48px; border-radius: 16px; border: 1px solid rgba(139,92,246,0.6); background: #140d20; color: #fff; font-size: 16px; font-weight: 500; outline: none; }
+        .rk-hub-search input::placeholder { color: rgba(255,255,255,0.72); }
+        .rk-hub-search input:focus { border-color: #F4D03F; }
+        .rk-hub-none { margin: 24px 0; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
+        .rk-hub-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+        .rk-hub-grid.has-multiple { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+        .rk-hub-empty { max-width: 520px; margin: 0 auto; padding: 28px 24px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.34), transparent 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.4), transparent 55%), #0b0714; border: 1px solid rgba(139,92,246,0.45); }
+        .rk-hub-empty-deck { width: 180px; }
+        .rk-hub-empty h2 { margin: 18px 0 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
+        .rk-hub-empty p { margin: 6px 0 0; font-size: 16px; color: rgba(255,255,255,0.72); }
+        .rk-hub-empty a { width: 100%; min-height: 56px; margin-top: 20px; display: grid; place-items: center; border-radius: 18px; font-size: 17px; font-weight: 700; color: #fff; text-decoration: none; background: linear-gradient(90deg, #D4187E, #7C4DEB); }
+        .rk-hub-empty a:focus-visible { outline: 3px solid #F4D03F; outline-offset: 3px; }
+        @media (max-width: 639px) {
+          .rk-hub-top h1 { width: 100%; justify-content: center; }
+          .rk-hub-search { flex: 1 1 100%; }
         }
-        .rk-hub-grid:not(.has-multiple) {
-          max-width: 560px;
-        }
-        @media (min-width: 640px) {
-          .rk-hub-grid.has-multiple { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (min-width: 1024px) {
-          .rk-hub-grid.has-multiple { grid-template-columns: repeat(3, 1fr); }
-        }
-        @media (min-width: 1440px) {
-          .rk-hub-grid.has-multiple { grid-template-columns: repeat(4, 1fr); }
-        }
-
-        /* Panel sin cabecera: solo se necesita el padding/superficie que ya
-           trae .rk-section -- se le saca el gap por defecto (pensado para
-           eyebrow+titulo+body) porque aca adentro solo va el bloque de
-           busqueda/grilla. */
-        .rk-hub-panel { gap: 0; }
-
-        /* Badge "en vivo": antes vivia suelto dentro del hero (lejos de la
-           busqueda); ahora se dibuja pegado arriba del buscador, como
-           contexto directo de la accion ("hay X salas, buscalas aca
-           abajo") en vez de una pieza mas del titulo. */
-        .rk-hub-live-badge {
-          margin-bottom: 14px;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 7px 16px;
-          border-radius: var(--rk-radius-pill, 999px);
-          background: rgba(126,217,87,0.09);
-          border: 1px solid rgba(126,217,87,0.35);
-          font-family: var(--rk-font-display, 'Space Grotesk', sans-serif);
-          font-size: 11.5px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: var(--rk-green, #7ED957);
-          animation: rkHubBadgeIn 0.5s ease both;
-        }
-        .rk-hub-live-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: var(--rk-green, #7ED957);
-          box-shadow: 0 0 8px 1px rgba(126,217,87,0.9);
-          animation: rkHubDotPulse 1.8s ease-in-out infinite;
-        }
-        @keyframes rkHubDotPulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.4; transform: scale(0.7); }
-        }
-        @keyframes rkHubBadgeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Barra de busqueda: pasa a ser el elemento principal del panel --
-           mas ancha, mas alta, tipografia mas grande y un borde/glow propio
-           en foco, en vez de un input generico entre otros elementos. */
-        .rk-hub-search {
-          position: relative;
-          display: flex;
-          align-items: center;
-          width: 100%;
-          max-width: 560px;
-        }
-        .rk-hub-search-icon {
-          position: absolute;
-          left: 22px;
-          color: var(--rk-text-faint, rgba(255,255,255,0.4));
-          pointer-events: none;
-        }
-        .rk-hub-search input {
-          width: 100%;
-          height: 58px;
-          border-radius: var(--rk-radius-pill, 999px);
-          padding: 0 24px 0 52px;
-          font-size: 15.5px;
-          font-weight: 500;
-          outline: none;
-          color: #fff;
-          background: var(--rk-surface, rgba(255,255,255,0.045));
-          border: 1.5px solid var(--rk-border-strong, rgba(255,255,255,0.18));
-          box-shadow: 0 14px 34px -18px rgba(0,0,0,0.7);
-          transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .rk-hub-search input::placeholder {
-          color: var(--rk-text-faint, rgba(255,255,255,0.4));
-        }
-        .rk-hub-search input:focus {
-          border-color: rgba(139,92,246,0.7);
-          box-shadow: 0 0 0 4px rgba(139,92,246,0.2), 0 14px 34px -18px rgba(0,0,0,0.7);
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .rk-hub-live-dot, .rk-hub-live-badge { animation: none; }
-        }
+        @media (prefers-reduced-motion: reduce) { .rk-hub-live-dot { animation: none; } }
 
         .apk-download-btn {
           position: fixed;

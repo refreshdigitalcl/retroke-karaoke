@@ -233,12 +233,10 @@ export default function RetrokeNavbar(props) {
           gap: 6px;
           padding: 9px 16px;
           border-radius: var(--rk-radius-pill, 999px);
-          font-family: var(--rk-font-display, 'Space Grotesk', sans-serif);
-          font-size: 12px;
+          font-family: 'Poppins', system-ui, sans-serif;
+          font-size: 14px;
           font-weight: 600;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: rgba(255,255,255,0.68);
+          color: rgba(255,255,255,0.85);
           text-decoration: none;
           transition: color 0.2s ease, background 0.2s ease;
         }
@@ -365,10 +363,9 @@ export default function RetrokeNavbar(props) {
           gap: 10px;
           padding: 16px 14px;
           border-radius: 16px;
-          font-family: var(--rk-font-display, 'Space Grotesk', sans-serif);
-          font-size: 15px;
-          font-weight: 700;
-          letter-spacing: 0.03em;
+          font-family: 'Poppins', system-ui, sans-serif;
+          font-size: 16px;
+          font-weight: 600;
           color: rgba(255,255,255,0.82);
           text-decoration: none;
           border: 1px solid transparent;

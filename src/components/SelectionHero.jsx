@@ -61,10 +61,10 @@ export default function SelectionHero() {
         className="rk-shero-wordmark"
       />
 
-      <p className="rk-shero-kicker" ref={kickerRef}>El karaoke cambió para siempre.</p>
+      <p className="rk-shero-kicker" ref={kickerRef}>El karaoke cambió para siempre</p>
 
       <p className="rk-shero-subtitle">
-        Selecciona una sala activa para comenzar a vivir la experiencia.
+        Elige tu sala y súbete a cantar.
       </p>
 
       <style>{`
@@ -106,20 +106,22 @@ export default function SelectionHero() {
              mientras esta "sostenida", asi que el parallax nunca se veria
              si esto tuviera su propio keyframe de fade-in). */
           margin: 10px 0 0;
-          font-family: var(--rk-font-display, 'Space Grotesk', sans-serif);
-          font-size: 13px;
+          font-family: 'Poppins', system-ui, sans-serif;
+          font-size: clamp(19px, 2.4vw, 26px);
           font-weight: 700;
-          letter-spacing: 0.22em;
-          text-transform: uppercase;
-          color: rgba(255,255,255,0.92);
+          line-height: 1.25;
+          color: #fff;
           text-shadow: 0 1px 12px rgba(0,0,0,0.55);
           will-change: transform, opacity;
         }
         .rk-shero-subtitle {
-          margin: 18px 0 0;
+          margin: 8px 0 0;
           max-width: 440px;
-          font-size: clamp(13.5px, 1.6vw, 15.5px);
-          color: var(--rk-text-soft, rgba(255,255,255,0.6));
+          font-family: 'Poppins', system-ui, sans-serif;
+          font-size: 16px;
+          line-height: 1.5;
+          color: rgba(255,255,255,0.85);
+          text-shadow: 0 1px 12px rgba(0,0,0,0.7);
           animation: rkSheroFadeIn 0.6s ease 0.2s both;
         }
         @keyframes rkSheroFadeIn {
