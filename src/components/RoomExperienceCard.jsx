@@ -1,12 +1,11 @@
 import MicStage from './MicStage'
 import { largeArtwork } from './TurntableStage'
 
-// Sala activa en la portada, con el mismo estilo del panel Karaoke DJ: un
-// microfono con la caratula de lo que suena detras, que se mueve cuando alguien
-// esta cantando. No se muestra el nombre de quien canta: la portada es publica.
+// Sala encontrada desde la portada (RoomFinder), con el mismo estilo del panel
+// Karaoke DJ: un microfono con la caratula de lo que suena detras, que se mueve
+// cuando alguien esta cantando. No se muestra el nombre de quien canta.
 //
-// Con una sola sala activa (variant="hero") ocupa todo el ancho; con varias es
-// una tarjeta compacta. onSelect decide si pide el PIN o entra directo.
+// Con una sola sala (variant="hero") ocupa todo el ancho; con varias es compacta.
 const KIND = { bar: 'Karaoke en un bar', dj: 'Karaoke con DJ', home: 'Karaoke en casa' }
 
 // Que decir de la cancion segun el momento de la noche (sessions.screen_mode).
@@ -38,7 +37,6 @@ export default function RoomExperienceCard({ session, variant, onSelect }) {
 
       <div className="room-enter">
         <button type="button" onClick={() => onSelect(session)} aria-label={'Entrar a ' + session.placeName}>Entrar a la sala</button>
-        {session.pin && <p>Pide el PIN de 4 números al DJ</p>}
       </div>
 
       <style>{`
@@ -56,7 +54,6 @@ export default function RoomExperienceCard({ session, variant, onSelect }) {
         .room-enter button:hover { filter: brightness(1.1); }
         .room-enter button:active { transform: scale(0.98); }
         .room-enter button:focus-visible { outline: 3px solid #F4D03F; outline-offset: 3px; }
-        .room-enter p { margin-top: 10px; font-size: 14px; color: rgba(255,255,255,0.72); }
 
         .room.is-hero { grid-template-columns: minmax(200px, 320px) minmax(0, 1fr); grid-template-rows: auto auto; gap: 20px 40px; padding: 32px 36px; }
         .is-hero .room-deck { grid-row: 1 / 3; display: flex; justify-content: center; }

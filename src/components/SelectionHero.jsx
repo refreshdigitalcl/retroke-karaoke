@@ -64,7 +64,7 @@ export default function SelectionHero() {
       <p className="rk-shero-kicker" ref={kickerRef}>El karaoke cambió para siempre</p>
 
       <p className="rk-shero-subtitle">
-        Elige tu sala y súbete a cantar.
+        Entra a tu sala y súbete a cantar.
       </p>
 
       <style>{`
