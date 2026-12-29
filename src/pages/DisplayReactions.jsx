@@ -5,7 +5,9 @@ import RetroEqualizer from '../components/RetroEqualizer'
 import FloatingDecor from '../components/FloatingDecor'
 import FallingParty from '../components/FallingParty'
 import QRCode from '../components/QRCode'
-import { fetchArtistFacts } from '../lib/artistFacts'
+import { fetchArtistFacts, mentions } from '../lib/artistFacts'
+import { songTitle } from '../lib/artistLookup'
+import { useSongArtist } from '../lib/useSongArtist'
 import { getSentiment } from '../lib/reactionEmojis'
 import { isMemeReaction, getMemeUrl, getMemeSentiment } from '../lib/memeReactions'
 import { useLanguage } from '../lib/i18n'
@@ -20,12 +22,13 @@ function pickPhrase(phrases, seed) {
   return phrases[index % phrases.length]
 }
 
-function useSongInfo(song, active, factsEnabled, confirmedArtist) {
-  var infoState = useState(null)
-  var info = infoState[0]
-  var setInfo = infoState[1]
-  var factsState = useState([])
-  var facts = factsState[0]
+function useSongInfo(singer, active, factsEnabled) {
+  var found = useSongArtist(singer)
+  var artist = found.artist
+  var song = singer ? songTitle(singer.song) : ''
+  var factsState = useState({ artist: '', facts: [] })
+  var facts = factsState[0].facts
+  var factsArtist = factsState[0].artist
   var setFacts = factsState[1]
   var factIndexState = useState(0)
   var factIndex = factIndexState[0]
@@ -36,41 +39,14 @@ function useSongInfo(song, active, factsEnabled, confirmedArtist) {
 
   useEffect(function () {
     var cancelled = false
-    setInfo(null)
-    setFacts([])
+    setFacts({ artist: '', facts: [] })
     setFactIndex(0)
-
-    var trimmedArtist = confirmedArtist && confirmedArtist.trim()
-
-    if (trimmedArtist) {
-      setInfo({ artist: trimmedArtist, year: '' })
-      if (factsEnabled) {
-        fetchArtistFacts(trimmedArtist).then(function (f) {
-          if (!cancelled) setFacts(f)
-        })
-      }
-      return function () { cancelled = true }
-    }
-
-    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(song) + '&entity=song&limit=1')
-      .then(function (res) { return res.json() })
-      .then(function (data) {
-        if (cancelled) return
-        if (data.results && data.results.length > 0) {
-          var r = data.results[0]
-          var year = r.releaseDate ? r.releaseDate.slice(0, 4) : ''
-          setInfo({ artist: r.artistName, year: year })
-          if (factsEnabled) {
-            fetchArtistFacts(r.artistName).then(function (f) {
-              if (!cancelled) setFacts(f)
-            })
-          }
-        }
-      })
-      .catch(function () {})
-
+    if (!factsEnabled || !artist || !song) return
+    fetchArtistFacts(artist, song).then(function (result) {
+      if (!cancelled) setFacts(result)
+    })
     return function () { cancelled = true }
-  }, [song, confirmedArtist])
+  }, [song, artist, factsEnabled])
 
   useEffect(function () {
     if (!active) return
@@ -99,7 +75,7 @@ function useSongInfo(song, active, factsEnabled, confirmedArtist) {
     }
   }, [active, facts.length > 0])
 
-  return { info: info, fact: facts.length > 0 ? facts[factIndex] : '', factIndex: factIndex, barVisible: factVisible }
+  return { artist: artist, year: found.year, factsArtist: factsArtist, fact: facts[factIndex] || '', factIndex: factIndex, barVisible: factVisible }
 }
 
 var ALT_VISIBLE_SECONDS = 9
@@ -198,7 +174,7 @@ export default function DisplayReactions() {
   }, [currentSinger, T])
 
   var hasVideo = !!(currentSinger && currentSinger.videoId)
-  var songInfo = useSongInfo(currentSinger ? currentSinger.song : '', hasVideo, hasFeature('artist_facts'), currentSinger ? currentSinger.artistName : '')
+  var songInfo = useSongInfo(currentSinger, hasVideo, hasFeature('artist_facts'))
   var qrCycle = useAlternatingQrCycle(hasVideo)
   var needlePosition = useNeedlePosition(reactions)
 
@@ -402,8 +378,8 @@ export default function DisplayReactions() {
                     {currentSinger.name}
                   </p>
                   <p className="text-sm text-yellow-400 leading-tight" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
-                    {songInfo.info ? songInfo.info.artist : currentSinger.song}
-                    {songInfo.info && songInfo.info.year ? ' · ' + songInfo.info.year : ''}
+                    {songInfo.artist || currentSinger.song}
+                    {songInfo.year ? ' · ' + songInfo.year : ''}
                   </p>
                 </div>
                 {songInfo.fact && (
@@ -413,6 +389,7 @@ export default function DisplayReactions() {
                       className="fact-clamp text-lg text-neutral-100 leading-snug flex-1"
                       style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}
                     >
+                      {!mentions(songInfo.fact, songInfo.factsArtist) && <span className="font-bold text-yellow-400">{songInfo.factsArtist}: </span>}
                       {songInfo.fact}
                     </p>
                   </>

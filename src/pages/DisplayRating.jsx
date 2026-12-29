@@ -10,6 +10,7 @@ import FloatingDecor from '../components/FloatingDecor'
 import RetrokeAtmosphere from '../components/retroke/RetrokeAtmosphere'
 import { RETROKE_STYLES } from '../components/retroke/retrokeStyles'
 import { useLanguage } from '../lib/i18n'
+import { useSongArtist } from '../lib/useSongArtist'
 
 var VOTE_SECONDS = 20
 var RING_RADIUS = 132
@@ -55,28 +56,6 @@ function useCountdown(seed) {
   }, [seed])
 
   return seconds
-}
-
-function useArtist(song) {
-  var artistState = useState('')
-  var artist = artistState[0]
-  var setArtist = artistState[1]
-
-  useEffect(function () {
-    var cancelled = false
-    setArtist('')
-    if (!song) return
-    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(song) + '&entity=song&limit=1')
-      .then(function (res) { return res.json() })
-      .then(function (data) {
-        if (cancelled) return
-        if (data.results && data.results.length > 0) setArtist(data.results[0].artistName)
-      })
-      .catch(function () {})
-    return function () { cancelled = true }
-  }, [song])
-
-  return artist
 }
 
 function usePerformanceZone(queueEntryId, zoneLabels) {
@@ -181,7 +160,7 @@ export default function DisplayRating() {
   }, [songRatings])
 
   var secondsLeft = useCountdown(currentSinger ? currentSinger.id : 'none')
-  var artist = useArtist(currentSinger ? currentSinger.song : '')
+  var found = useSongArtist(currentSinger)
   var zone = usePerformanceZone(currentSinger ? currentSinger.id : null, zoneLabels)
 
   // La musica de "tension" (nota-loop.mp3) se movio a Display.jsx: ese
@@ -246,7 +225,7 @@ export default function DisplayRating() {
           </div>
           <p className="text-lg font-extrabold text-white">{currentSinger.name}</p>
           <p className="text-sm text-yellow-400 mt-1">{currentSinger.song}</p>
-          <p className="text-xs text-purple-300 mb-5">{artist || T.common.searching}</p>
+          <p className="text-xs text-purple-300 mb-5">{found.loading ? T.common.searching : found.artist}</p>
 
           {zone && (
             <div className="w-full">

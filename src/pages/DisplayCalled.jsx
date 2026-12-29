@@ -2,6 +2,7 @@ import { useKaraokeSession } from '../contexts/KaraokeSessionContext'
 import { useRetrokeFont } from '../lib/fonts'
 import RetroEqualizer from '../components/RetroEqualizer'
 import { useLanguage } from '../lib/i18n'
+import { useSongArtist } from '../lib/useSongArtist'
 
 // v5 -- reconstruida desde cero (feedback: "no me gusto para nada,
 // reconstruye desde 0, elimina esas luces arriba y esas rayas, necesito
@@ -48,15 +49,11 @@ export default function DisplayCalled() {
   var currentSinger = session.currentSinger
   var T = useLanguage().T
   useRetrokeFont()
+  // Se muestra solo un artista confirmado; si no hay, va la cancion sola.
+  var found = useSongArtist(currentSinger)
+  var artistName = found.artist
 
   if (!currentSinger) return null
-
-  // El nombre del artista original se detecta solo (iTunes) apenas se llama
-  // al cantante — ver KaraokeSessionContext.callSinger. Mientras llega, la
-  // pantalla no debe quedar mostrando un placeholder roto: se muestra solo
-  // la canción hasta que el dato esté listo, y se actualiza solo (realtime)
-  // cuando se resuelve.
-  var artistName = currentSinger.artistName || ''
 
   var avatarVisual = currentSinger.photo ? (
     <img src={currentSinger.photo} alt={currentSinger.name} className="called-avatar-img" />
@@ -140,7 +137,7 @@ export default function DisplayCalled() {
           <div className="called-track-info">
             <p className="called-song-title">{currentSinger.song}</p>
             <p className="called-song-artist">
-              {artistName || 'Detectando artista...'}
+              {found.loading ? T.common.searching : artistName}
             </p>
           </div>
         </div>

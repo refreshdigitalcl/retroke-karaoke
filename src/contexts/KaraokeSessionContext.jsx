@@ -927,7 +927,7 @@ export function KaraokeSessionProvider({ children }) {
       // Detección automática del artista real y portada del album (ya no
       // requiere confirmación manual del DJ).
       if (!entry.artistName) {
-        fetchArtistNameForSong(entry.song)
+        fetchArtistNameForSong(entry.song, entry.videoId)
           .then(async (info) => {
             if (!info || !info.artistName) return
             const { data } = await supabase

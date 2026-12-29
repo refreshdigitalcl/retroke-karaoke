@@ -29,27 +29,6 @@ function ConfettiBurst() {
   return <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">{particles}</div>
 }
 
-function useArtist(song) {
-  var artistState = useState('')
-  var artist = artistState[0]
-  var setArtist = artistState[1]
-
-  useEffect(function () {
-    var cancelled = false
-    if (!song) return
-    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(song) + '&entity=song&limit=1')
-      .then(function (res) { return res.json() })
-      .then(function (data) {
-        if (cancelled) return
-        if (data.results && data.results.length > 0) setArtist(data.results[0].artistName)
-      })
-      .catch(function () {})
-    return function () { cancelled = true }
-  }, [song])
-
-  return artist
-}
-
 function Avatar(props) {
   var entry = props.entry
   var size = props.size

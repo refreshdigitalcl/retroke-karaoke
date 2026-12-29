@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useKaraokeSession } from '../contexts/KaraokeSessionContext'
 import RetroEqualizer from '../components/RetroEqualizer'
 import { useLanguage } from '../lib/i18n'
+import { useSongArtist } from '../lib/useSongArtist'
 
 // El indice rota (y persiste en localStorage) independiente del idioma --
 // solo se guarda la POSICION, nunca el texto. Asi, si alguien cambia de
@@ -30,42 +31,7 @@ function QueueRow(props) {
   var isNext = position === 1
   var T = useLanguage().T
 
-  var artworkState = useState(null)
-  var artwork = artworkState[0]
-  var setArtwork = artworkState[1]
-
-  var artistState = useState('')
-  var artist = artistState[0]
-  var setArtist = artistState[1]
-
-  var statusState = useState('loading')
-  var status = statusState[0]
-  var setStatus = statusState[1]
-
-  useEffect(function () {
-    var cancelled = false
-    var query = encodeURIComponent(entry.song)
-    fetch('https://itunes.apple.com/search?term=' + query + '&entity=song&limit=1')
-      .then(function (res) {
-        return res.json()
-      })
-      .then(function (data) {
-        if (cancelled) return
-        if (data.results && data.results.length > 0) {
-          setArtwork(data.results[0].artworkUrl100)
-          setArtist(data.results[0].artistName)
-          setStatus('found')
-        } else {
-          setStatus('none')
-        }
-      })
-      .catch(function () {
-        if (!cancelled) setStatus('none')
-      })
-    return function () {
-      cancelled = true
-    }
-  }, [entry.song])
+  var found = useSongArtist(entry)
 
   var accentColor = isNext ? '#7ED957' : position === 2 ? '#F4D03F' : '#8B5CF6'
 
@@ -85,8 +51,8 @@ function QueueRow(props) {
         {position}
       </div>
       <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-2xl" style={{ background: 'linear-gradient(135deg, #8B5CF6, #E91E8C)' }}>
-        {artwork ? (
-          <img src={artwork} alt={entry.song} className="w-full h-full object-cover" />
+        {found.artwork ? (
+          <img src={found.artwork} alt={entry.song} className="w-full h-full object-cover" />
         ) : (
           entry.avatar
         )}
@@ -94,11 +60,9 @@ function QueueRow(props) {
       <div className="flex-1 min-w-0">
         <p className="text-2xl font-bold text-white truncate">{entry.name}</p>
         <p className="text-base truncate" style={{ color: accentColor }}>
-          {status === 'loading' && T.common.searching}
-          {status === 'found' && artist}
-          {status === 'none' && entry.song}
+          {found.loading ? T.common.searching : found.artist || entry.song}
         </p>
-        <p className="text-base text-neutral-400 truncate">{entry.song}</p>
+        {(found.loading || found.artist) && <p className="text-base text-neutral-400 truncate">{entry.song}</p>}
       </div>
       {isNext && (
         <span className="ready-pulse text-sm font-extrabold px-3 py-1.5 rounded-full shrink-0 tracking-wide" style={{ background: '#7ED957', color: '#0a0a0a' }}>

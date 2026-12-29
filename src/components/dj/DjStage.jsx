@@ -77,7 +77,7 @@ export default function DjStage(props) {
               <h2 className={'djs-name' + (person.name.length > 11 ? ' djs-long' : '')}>{person.name}</h2>
             </div>
             <p className="djs-song">{person.song}</p>
-            <p className="djs-artist">{person.artistName || (singer ? 'Buscando al artista...' : '')}</p>
+            <p className="djs-artist">{person.artistName || ''}</p>
           </>
         ) : (
           <p className="djs-artist">Abre la sala en la tele: tus invitados escanean el QR y se anotan solos.</p>
