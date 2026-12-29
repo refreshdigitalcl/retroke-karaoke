@@ -55,23 +55,16 @@ export default function SessionHub() {
   }, [])
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden flex flex-col items-center px-5 sm:px-8 lg:px-14 pt-20 sm:pt-24 pb-12" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
+    <div className="min-h-[100dvh] relative overflow-x-hidden flex flex-col items-center px-5 sm:px-8 lg:px-14 pt-20 sm:pt-24 pb-12" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
       <style>{RETROKE_STYLES}</style>
       <RetroNeonBg />
-      {/* HeroBackdropPhoto vive ahora como hijo directo de la raiz (no
-          dentro de rk-hub-page) a proposito -- ver comentario largo en
-          HeroBackdropPhoto.jsx: es la unica forma de que el ecualizador
-          quede delante de la foto pero detras del texto del hero. */}
       <HeroBackdropPhoto />
       <RetroEqualizer />
 
       <RetrokeNavbar active={null} links={SESSION_HUB_NAV_LINKS} />
 
       <div className="rk-hub-page">
-        <div className="rk-hub-hero-wrap">
-          <SelectionHero />
-        </div>
-
+        <SelectionHero />
         <main className="rk-hub-rooms">
           <RoomFinder />
         </main>
@@ -96,37 +89,21 @@ export default function SessionHub() {
       <style>{`
         .rk-hub-page {
           position: relative;
-          /* z-index 25: por encima del ecualizador (z:20) -- todo lo de
-             aca adentro (texto del hero, busqueda, grilla de salas) debe
-             pintarse por delante de las barras del ecualizador. La foto
-             de fondo (HeroBackdropPhoto) ya no vive aca adentro, quedo
-             como hermano a nivel raiz con z-index 15 (ver SessionHub
-             arriba y el comentario en HeroBackdropPhoto.jsx). */
+          /* Delante de la foto (15) y del ecualizador (20). */
           z-index: 25;
           width: 100%;
-          max-width: 1280px;
+          flex: 1;
           display: flex;
           flex-direction: column;
           align-items: center;
-        }
-
-        .rk-hub-hero-wrap {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          max-width: 860px;
-          min-height: 420px;
-          display: flex;
-          align-items: center;
           justify-content: center;
-          padding-bottom: 36px;
+          gap: 20px;
+          /* Un poco bajo el centro: asi el logo no cae sobre las caras. */
+          padding-top: clamp(0px, 9vh, 90px);
         }
-        @media (min-width: 1024px) {
-          .rk-hub-hero-wrap { max-width: 980px; min-height: 520px; padding-bottom: 44px; }
-        }
+        @media (max-width: 767px) { .rk-hub-page { justify-content: flex-start; padding-top: clamp(24px, 9vh, 84px); gap: 18px; } }
 
-        /* Zona de salas: mismo estilo del panel Karaoke DJ y las tarjetas. */
-        .rk-hub-rooms { width: 100%; padding-top: 14px; max-width: 1040px; font-family: 'Poppins', system-ui, sans-serif; color: #fff; padding-bottom: 72px; }
+        .rk-hub-rooms { width: 100%; font-family: 'Poppins', system-ui, sans-serif; color: #fff; }
 
         .apk-download-btn {
           position: fixed;
