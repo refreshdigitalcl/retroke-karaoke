@@ -78,7 +78,7 @@ export function pickFacts(text, name) {
       .flatMap((line) => line.split(/(?<=[^\s.]{3}[.!?]["»”)]?)\s+(?=["«“¿¡]?[A-ZÁÉÍÓÚÑ])/))
       .map((s) => s.trim())
       .filter((s) =>
-        s.length > 25 && s.length <= 170 && /[.!?]["»”)]?$/.test(s) &&
+        s.length > 25 && s.length <= 135 && /[.!?]["»”)]?$/.test(s) &&
         !/https?:/.test(s) && !NEEDS_CONTEXT.test(s))
   const own = sections.flatMap(sentences).filter((s) => mentions(s, name))
   return [...new Set([...sentences(intro), ...own])].slice(0, 4)

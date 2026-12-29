@@ -22,103 +22,54 @@ function pickPhrase(phrases, seed) {
   return phrases[index % phrases.length]
 }
 
-function useSongInfo(singer, active, factsEnabled) {
+function useSongInfo(singer, factsEnabled) {
   var found = useSongArtist(singer)
   var artist = found.artist
   var song = singer ? songTitle(singer.song) : ''
   var factsState = useState({ artist: '', facts: [] })
-  var facts = factsState[0].facts
-  var factsArtist = factsState[0].artist
+  var result = factsState[0]
   var setFacts = factsState[1]
-  var factIndexState = useState(0)
-  var factIndex = factIndexState[0]
-  var setFactIndex = factIndexState[1]
-  var factVisibleState = useState(true)
-  var factVisible = factVisibleState[0]
-  var setFactVisible = factVisibleState[1]
 
   useEffect(function () {
     var cancelled = false
     setFacts({ artist: '', facts: [] })
-    setFactIndex(0)
     if (!factsEnabled || !artist || !song) return
-    fetchArtistFacts(artist, song).then(function (result) {
-      if (!cancelled) setFacts(result)
+    fetchArtistFacts(artist, song).then(function (r) {
+      if (!cancelled) setFacts(r)
     })
     return function () { cancelled = true }
   }, [song, artist, factsEnabled])
 
-  useEffect(function () {
-    if (!active) return
-    var cancelled = false
-    setFactVisible(true)
-
-    function scheduleNext(showing) {
-      var delay = showing ? 10000 : 15000
-      var id = setTimeout(function () {
-        if (cancelled) return
-        if (showing) {
-          setFactVisible(false)
-        } else {
-          setFactIndex(function (prev) { return facts.length > 0 ? (prev + 1) % facts.length : 0 })
-          setFactVisible(true)
-        }
-        scheduleNext(!showing)
-      }, delay)
-      return id
-    }
-
-    var timeoutId = scheduleNext(true)
-    return function () {
-      cancelled = true
-      clearTimeout(timeoutId)
-    }
-  }, [active, facts.length > 0])
-
-  return { artist: artist, year: found.year, factsArtist: factsArtist, fact: facts[factIndex] || '', factIndex: factIndex, barVisible: factVisible }
+  return { artist: artist, year: found.year, factsArtist: result.artist, facts: result.facts }
 }
 
-var ALT_VISIBLE_SECONDS = 9
-var ALT_FADE_SECONDS = 3
-var ALT_PAUSE_SECONDS = 15
+// Un solo turno para todo lo que aparece sobre el video, asi el dato curioso y
+// los QR nunca estan juntos en pantalla.
+var OVERLAY_TURNS = [
+  { show: 'facts', seconds: 10 },
+  { show: 'none', seconds: 3 },
+  { show: 'reaction', seconds: 9 },
+  { show: 'reaction', seconds: 3, fading: true },
+  { show: 'register', seconds: 9 },
+  { show: 'register', seconds: 3, fading: true },
+  { show: 'none', seconds: 8 }
+]
 
-function useAlternatingQrCycle(active) {
-  var stateState = useState({ which: 'none', phase: 'hidden' })
-  var state = stateState[0]
-  var setState = stateState[1]
+function useOverlayTurns(singerId) {
+  var stepState = useState(0)
+  var step = stepState[0]
+  var setStep = stepState[1]
+
+  useEffect(function () { setStep(0) }, [singerId])
 
   useEffect(function () {
-    if (!active) {
-      setState({ which: 'none', phase: 'hidden' })
-      return
-    }
-    var cancelled = false
+    if (!singerId) return
+    var id = setTimeout(function () { setStep(step + 1) }, OVERLAY_TURNS[step % OVERLAY_TURNS.length].seconds * 1000)
+    return function () { clearTimeout(id) }
+  }, [singerId, step])
 
-    function run(which, phase) {
-      if (cancelled) return
-      setState({ which: which, phase: phase })
-
-      var delay =
-        phase === 'visible' ? ALT_VISIBLE_SECONDS * 1000 :
-        phase === 'fading' ? ALT_FADE_SECONDS * 1000 :
-        ALT_PAUSE_SECONDS * 1000
-
-      var next
-      if (which === 'reaction' && phase === 'visible') next = ['reaction', 'fading']
-      else if (which === 'reaction' && phase === 'fading') next = ['register', 'visible']
-      else if (which === 'register' && phase === 'visible') next = ['register', 'fading']
-      else if (which === 'register' && phase === 'fading') next = ['none', 'pause']
-      else next = ['reaction', 'visible']
-
-      setTimeout(function () { run(next[0], next[1]) }, delay)
-    }
-
-    run('reaction', 'visible')
-
-    return function () { cancelled = true }
-  }, [active])
-
-  return state
+  var turn = OVERLAY_TURNS[step % OVERLAY_TURNS.length]
+  return { show: turn.show, fading: !!turn.fading, round: Math.floor(step / OVERLAY_TURNS.length) }
 }
 
 function useNeedlePosition(reactions) {
@@ -174,8 +125,9 @@ export default function DisplayReactions() {
   }, [currentSinger, T])
 
   var hasVideo = !!(currentSinger && currentSinger.videoId)
-  var songInfo = useSongInfo(currentSinger, hasVideo, hasFeature('artist_facts'))
-  var qrCycle = useAlternatingQrCycle(hasVideo)
+  var songInfo = useSongInfo(currentSinger, hasFeature('artist_facts'))
+  var overlay = useOverlayTurns(hasVideo ? currentSinger.id : null)
+  var fact = songInfo.facts.length > 0 ? songInfo.facts[overlay.round % songInfo.facts.length] : ''
   var needlePosition = useNeedlePosition(reactions)
 
   var progressState = useState(0)
@@ -360,9 +312,9 @@ export default function DisplayReactions() {
             </div>
           </div>
 
-          {songInfo.barVisible && hasFeature('artist_facts') && (
-            <div key={songInfo.factIndex} className="info-bar-toggle absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-[52rem]">
-              <div className="flex items-center gap-5 rounded-2xl border border-purple-500/60 bg-neutral-950/35 backdrop-blur-sm px-7 py-5 min-h-[100px]">
+          {overlay.show === 'facts' && hasFeature('artist_facts') && (
+            <div className="info-bar-toggle absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-[83%] max-w-[46.8rem]">
+              <div className="flex items-center gap-5 rounded-2xl border border-purple-500/60 bg-neutral-950/35 backdrop-blur-sm px-7 py-5 min-h-[100px]" style={{ zoom: 0.9 }}>
                 <div
                   className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center text-2xl bg-pink-600 shrink-0"
                   style={{ boxShadow: '0 0 16px 4px rgba(233, 30, 140, 0.55)' }}
@@ -382,15 +334,15 @@ export default function DisplayReactions() {
                     {songInfo.year ? ' · ' + songInfo.year : ''}
                   </p>
                 </div>
-                {songInfo.fact && (
+                {fact && (
                   <>
                     <div className="w-px self-stretch bg-neutral-500/40 shrink-0" />
                     <p
                       className="fact-clamp text-lg text-neutral-100 leading-snug flex-1"
                       style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}
                     >
-                      {!mentions(songInfo.fact, songInfo.factsArtist) && <span className="font-bold text-yellow-400">{songInfo.factsArtist}: </span>}
-                      {songInfo.fact}
+                      {!mentions(fact, songInfo.factsArtist) && <span className="font-bold text-yellow-400">{songInfo.factsArtist}: </span>}
+                      {fact}
                     </p>
                   </>
                 )}
@@ -398,14 +350,14 @@ export default function DisplayReactions() {
             </div>
           )}
 
-          {qrCycle.which !== 'none' && (
+          {(overlay.show === 'reaction' || overlay.show === 'register') && (
             <div
               className={
                 'absolute bottom-5 right-4 z-20 flex flex-col items-center ' +
-                (qrCycle.phase === 'visible' ? 'qr-glitch-in' : 'qr-fade-out')
+                (overlay.fading ? 'qr-fade-out' : 'qr-glitch-in')
               }
             >
-              {qrCycle.which === 'reaction' ? (
+              {overlay.show === 'reaction' ? (
                 <>
                   <p
                     className="text-sm font-bold text-yellow-400 mb-2 text-center leading-tight w-[165px]"
