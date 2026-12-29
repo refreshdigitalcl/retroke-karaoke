@@ -16,6 +16,7 @@ import ShareButton from '../components/share/ShareButton'
 import TurntableStage from '../components/TurntableStage'
 import RetroNeonBg from '../components/RetroNeonBg'
 import SimilarTrackSearch from '../components/SimilarTrackSearch'
+import RoomLimit, { isRoomPro, paymentReturn, readDraft } from '../components/RoomLimit'
 
 const AVATARS = ['🔥', '🦄', '👽', '🐸', '🎤', '🐙', '⭐', '👑', '🍄', '🌊', '🎸', '🦋']
 
@@ -864,12 +865,16 @@ export default function RegisterForm() {
   var sendPresenceHeartbeat = session.sendPresenceHeartbeat
   var setMicReady = session.setMicReady
 
-  var homeLimitReachedState = useState(false)
+  // Al volver de Mercado Pago se espera ahi mismo a que Pro quede activo.
+  var homeLimitReachedState = useState(function () { return !!paymentReturn() })
   var homeLimitReached = homeLimitReachedState[0]
   var setHomeLimitReached = homeLimitReachedState[1]
   var HOME_FREE_PARTICIPANT_LIMIT = 10
 
-  var nameState = useState('')
+  var draftRef = useRef(null)
+  if (!draftRef.current) draftRef.current = readDraft()
+
+  var nameState = useState(draftRef.current.name || '')
   var name = nameState[0]
   var setName = nameState[1]
 
@@ -992,7 +997,7 @@ export default function RegisterForm() {
     return function () { cancelled = true }
   }, [entryChoice])
 
-  var songState = useState('')
+  var songState = useState(draftRef.current.song || '')
   var song = songState[0]
   var setSong = songState[1]
 
@@ -1213,11 +1218,16 @@ export default function RegisterForm() {
         .eq('session_id', sessionId)
         .then(function (result) {
           var total = result.count || 0
-          if (total >= HOME_FREE_PARTICIPANT_LIMIT) {
-            setHomeLimitReached(true)
+          if (total < HOME_FREE_PARTICIPANT_LIMIT) {
+            submitEntry()
             return
           }
-          submitEntry()
+          // El plan guardado en este celular puede ser viejo: alguien pudo
+          // pasar la sala a Pro despues de que se abrio la pagina.
+          return isRoomPro(session.workspaceId).then(function (pro) {
+            if (pro) submitEntry()
+            else setHomeLimitReached(true)
+          })
         })
       return
     }
@@ -1637,20 +1647,15 @@ export default function RegisterForm() {
     )
   }
 
-  if (homeLimitReached) {
+  if (homeLimitReached && !submitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6" style={{ background: 'var(--bg-page)' }}>
-        <div className="max-w-sm w-full rounded-3xl border p-8 text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--accent-yellow)' }}>
-          <p className="text-3xl mb-3">🔒</p>
-          <p className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
-            Se llegó al límite de {HOME_FREE_PARTICIPANT_LIMIT} participantes
-          </p>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            La cuenta gratis permite hasta {HOME_FREE_PARTICIPANT_LIMIT} personas por sesión. Pídele al anfitrión
-            que active Retroke Pro para participantes ilimitados.
-          </p>
-        </div>
-      </div>
+      <RoomLimit
+        workspaceId={session.workspaceId}
+        roomName={barName}
+        draft={{ name: name, song: song }}
+        onUnlocked={function () { setHomeLimitReached(false) }}
+        onBack={function () { setHomeLimitReached(false) }}
+      />
     )
   }
 

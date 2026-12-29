@@ -19,8 +19,11 @@ export default async function handler(req, res) {
 
   var subscriptionId = req.body && req.body.subscription_id
   var payerEmail = req.body && req.body.email
-  if (!subscriptionId) {
-    res.status(400).json({ error: 'Falta subscription_id' })
+  // Un invitado no puede leer la suscripcion de la sala: manda la sala y aca se
+  // busca. Pagar solo le agrega dias a esa sala, asi que no hace falta cuenta.
+  var workspaceId = req.body && req.body.workspace_id
+  if (!subscriptionId && !workspaceId) {
+    res.status(400).json({ error: 'Falta la sala o la suscripcion' })
     return
   }
 
@@ -39,8 +42,8 @@ export default async function handler(req, res) {
   // suscripcion expired/trial_expired): en ambos casos el destino es PRO.
   var subResult = await supabaseAdmin
     .from('subscriptions')
-    .select('id, external_reference, workspace_id, workspaces(type)')
-    .eq('id', subscriptionId)
+    .select('id, external_reference, workspace_id, workspaces(type, plan)')
+    .eq(subscriptionId ? 'id' : 'workspace_id', subscriptionId || workspaceId)
     .single()
 
   if (subResult.error || !subResult.data) {
@@ -53,6 +56,12 @@ export default async function handler(req, res) {
 
   if (!workspaceType) {
     res.status(400).json({ error: 'No pudimos determinar el tipo de workspace de esa suscripcion' })
+    return
+  }
+
+  // Evita que dos invitados paguen la misma sala: el segundo ya no lo necesita.
+  if (!subscriptionId && sub.workspaces.plan === 'PRO') {
+    res.status(409).json({ error: 'Esta sala ya tiene Pro. Vuelve e intenta anotarte de nuevo.' })
     return
   }
 
@@ -87,11 +96,18 @@ export default async function handler(req, res) {
             currency_id: 'CLP'
           }
         ],
-        back_urls: {
-          success: siteUrl + '/bienvenido?sub=' + sub.id,
-          failure: siteUrl + '/dj?ws=' + sub.workspace_id,
-          pending: siteUrl + '/bienvenido?sub=' + sub.id + '&pending=1'
-        },
+        // El dueño vuelve a su panel; el invitado, a anotarse en la sala.
+        back_urls: subscriptionId
+          ? {
+              success: siteUrl + '/bienvenido?sub=' + sub.id,
+              failure: siteUrl + '/dj?ws=' + sub.workspace_id,
+              pending: siteUrl + '/bienvenido?sub=' + sub.id + '&pending=1'
+            }
+          : {
+              success: siteUrl + '/registro?ws=' + sub.workspace_id + '&pago=ok',
+              failure: siteUrl + '/registro?ws=' + sub.workspace_id,
+              pending: siteUrl + '/registro?ws=' + sub.workspace_id + '&pago=pendiente'
+            },
         auto_return: 'approved',
         notification_url: siteUrl + '/api/webhook-mercadopago',
         external_reference: sub.external_reference
