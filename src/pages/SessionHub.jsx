@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRetrokeFont } from '../lib/fonts'
 import RetroNeonBg from '../components/RetroNeonBg'
-import { Turntable } from '../components/TurntableStage'
+import MicStage from '../components/MicStage'
 import RetrokeSkeleton from '../components/retroke/RetrokeSkeleton'
 import RetrokeIcon from '../components/retroke/RetrokeIcon'
 import { RETROKE_STYLES } from '../components/retroke/retrokeStyles'
@@ -274,7 +274,7 @@ export default function SessionHub() {
 
           {sessions !== null && sessions.length === 0 && (
             <section className="rk-hub-empty">
-              <div className="rk-hub-empty-deck"><Turntable artwork="" phase="ready" lit={8} /></div>
+              <div className="rk-hub-empty-deck"><MicStage /></div>
               <h2>No hay salas activas</h2>
               <p>Cuando un DJ abra una, aparecerá aquí sola.</p>
               <a href="/dj">Abrir mi sala</a>
@@ -304,7 +304,7 @@ export default function SessionHub() {
                 <p className="rk-hub-none">No encontramos ninguna sala con ese nombre.</p>
               )}
 
-              <div className={'rk-hub-grid' + (filteredSessions.length > 1 ? ' has-multiple' : '')}>
+              <div className={'rk-hub-grid' + (filteredSessions.length > 1 ? ' has-multiple' : '') + (filteredSessions.length === 4 ? ' is-four' : '')}>
                 {filteredSessions.map(function (s) {
                   return (
                     <RoomExperienceCard
@@ -387,6 +387,8 @@ export default function SessionHub() {
         .rk-hub-none { margin: 24px 0; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
         .rk-hub-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
         .rk-hub-grid.has-multiple { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+        /* Con cuatro, dos y dos: en tres columnas quedaba una sola abajo. */
+        @media (min-width: 768px) { .rk-hub-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .rk-hub-empty { max-width: 520px; margin: 0 auto; padding: 28px 24px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.34), transparent 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.4), transparent 55%), #0b0714; border: 1px solid rgba(139,92,246,0.45); }
         .rk-hub-empty-deck { width: 180px; }
         .rk-hub-empty h2 { margin: 18px 0 0; font-size: 24px; font-weight: 700; line-height: 1.2; }

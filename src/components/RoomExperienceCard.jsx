@@ -1,7 +1,8 @@
-import { Turntable, TURNTABLE_STEPS, largeArtwork } from './TurntableStage'
+import MicStage from './MicStage'
+import { largeArtwork } from './TurntableStage'
 
-// Sala activa en la portada, con el mismo estilo del panel Karaoke DJ: la
-// tornamesa muestra la caratula de lo que suena y el brazo baja cuando alguien
+// Sala activa en la portada, con el mismo estilo del panel Karaoke DJ: un
+// microfono con la caratula de lo que suena detras, que se mueve cuando alguien
 // esta cantando. No se muestra el nombre de quien canta: la portada es publica.
 //
 // Con una sola sala activa (variant="hero") ocupa todo el ancho; con varias es
@@ -23,7 +24,7 @@ export default function RoomExperienceCard({ session, variant, onSelect }) {
       {artwork && <div className="room-backdrop" style={{ backgroundImage: `url("${artwork}")` }} aria-hidden="true" />}
 
       <div className="room-deck">
-        <Turntable artwork={artwork} phase={singing ? 'singing' : 'ready'} lit={Math.round(TURNTABLE_STEPS * (singing ? 0.75 : 0.3))} />
+        <MicStage artwork={artwork} singing={singing} />
       </div>
 
       <div className="room-info">
