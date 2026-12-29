@@ -14,7 +14,7 @@ import { useSongArtist } from '../lib/useSongArtist'
 //   - las medidas van en em sobre una unidad calculada segun la pantalla, sin
 //     clamp(), inset, aspect-ratio ni gap en flex, que esos navegadores ignoran.
 
-var MAX_ROWS = 4
+var MAX_ROWS = 5
 var RETROKE_LOGO = '/landing/retroke-logo-neon-480.png'
 
 // 1em = 20px en una tele de 1920x1080, y la misma proporcion en cualquier otra.
@@ -90,22 +90,23 @@ function Host(props) {
 // El nombre va lo mas grande posible sin que se corte su palabra mas larga.
 function nameSize(name) {
   var longest = name.split(/[\s-]+/).reduce(function (max, word) { return Math.max(max, word.length) }, 1)
-  return Math.max(2.4, Math.min(name.length > 16 ? 4 : 7, 46 / longest))
+  return Math.max(1.8, Math.min(name.length > 12 ? 2.7 : 4.4, 33 / longest))
 }
 
-// Quien sigue, en el escenario: el microfono sobre la caratula de su cancion.
-function OnStage(props) {
+// Quien sigue: la caratula gira como un vinilo, con el microfono quieto encima.
+function NextCard(props) {
   var entry = props.entry
   var found = useSongArtist(entry)
   return (
-    <section className="wr-now">
-      <div className="wr-mic"><MicStage live artwork={largeArtwork(found.artwork)} /></div>
-      <div className="wr-now-info wr-in" key={entry.id}>
-        <h2 className="wr-title">{props.title}</h2>
-        <p className="wr-name" style={{ fontSize: nameSize(entry.name) + 'em' }}>{entry.name}</p>
-        <p className="wr-song">{entry.song}</p>
-        {found.artist && <p className="wr-artist">{found.artist}</p>}
+    <section className="wr-panel wr-next">
+      <h2 className="wr-title">{props.title}</h2>
+      <div className="wr-disc">
+        <Round className="wr-vinyl" src={largeArtwork(found.artwork)} fallback={<Note />} />
+        <span className="wr-badge"><MicStage live /></span>
       </div>
+      <p className="wr-name" style={{ fontSize: nameSize(entry.name) + 'em' }}>{entry.name}</p>
+      <p className="wr-song">{entry.song}</p>
+      {found.artist && <p className="wr-artist">{found.artist}</p>}
     </section>
   )
 }
@@ -118,14 +119,15 @@ function Backdrop(props) {
   return <img className="wr-backdrop" src={found.artwork.replace(/\/\d+x\d+/, '/30x30')} alt="" key={found.artwork} />
 }
 
-function QueueCard(props) {
+function QueueRow(props) {
   var entry = props.entry
   var found = useSongArtist(entry)
   return (
-    <li className="wr-card wr-in">
-      <Round className="wr-card-cover" src={largeArtwork(found.artwork)} fallback={<Note />} />
-      <span className="wr-card-text">
-        <strong>{props.position}. {entry.name}</strong>
+    <li className="wr-row wr-in">
+      <span className="wr-pos">{props.position}</span>
+      <Round className="wr-row-cover" src={largeArtwork(found.artwork)} fallback={<Note />} />
+      <span className="wr-row-text">
+        <strong>{entry.name}</strong>
         <span>{entry.song}</span>
         {found.artist && <span>{found.artist}</span>}
       </span>
@@ -174,6 +176,8 @@ export default function DisplayQueue(props) {
   var sung = useSungTonight(session)
   var rows = queue.slice(1, 1 + MAX_ROWS)
   var hidden = queue.length - 1 - rows.length
+  var free = []
+  for (var n = rows.length; n < MAX_ROWS; n++) free.push(n + (queue.length ? 2 : 1))
   var registerUrl = window.location.origin + '/registro?' + session.spaceParam
 
   function score(value) {
@@ -223,40 +227,42 @@ export default function DisplayQueue(props) {
       </header>
 
       <main className="wr-main">
+        {queue.length > 0 ? (
+          <NextCard key={queue[0].id} entry={queue[0]} title={T.queue.upNext} />
+        ) : (
+          <section className="wr-panel wr-next">
+            <div className="wr-free-mic"><MicStage live /></div>
+            <h2 className="wr-free">{T.queue.stageFree}</h2>
+            <p className="wr-song">{T.queue.stageFreeText}</p>
+          </section>
+        )}
+
         <section className="wr-scan">
           <Host logoUrl={logoUrl} name={session.barName} />
           <h1>{T.queue.scanTitle[0]} <span>{T.queue.scanTitle[1]}</span></h1>
-          <p className="wr-scan-text">{T.queue.scanText}</p>
           <div className="wr-qr"><QRCode url={registerUrl} size={Math.round(screen.unit * 24)} /></div>
+          <p className="wr-scan-text">{T.queue.scanText}</p>
         </section>
 
-        <div className="wr-stage">
-          {queue.length > 0 ? (
-            <OnStage entry={queue[0]} title={T.queue.upNext} />
-          ) : (
-            <section className="wr-now">
-              <div className="wr-mic wr-mic-big"><MicStage live /></div>
-              <div className="wr-now-info">
-                <h2 className="wr-free">{T.queue.stageFree}</h2>
-                <p className="wr-song">{T.queue.stageFreeText}</p>
-              </div>
-            </section>
-          )}
-          {rows.length > 0 && (
-            <section className="wr-line">
-              <div className="wr-line-head">
-                <h2 className="wr-title">{T.queue.waiting}</h2>
-                {hidden > 0 && <p>{T.queue.more(hidden)}</p>}
-              </div>
-              <ol>
-                {rows.map(function (entry, i) {
-                  return <QueueCard key={entry.id} entry={entry} position={i + 2} />
-                })}
-              </ol>
-            </section>
-          )}
-          {queue.length === 1 && <p className="wr-invite">{T.queue.singAfter(queue[0].name.trim().split(/\s+/)[0])}</p>}
-        </div>
+        <section className="wr-panel wr-line">
+          <h2 className="wr-title">{T.queue.waiting}</h2>
+          <ol>
+            {rows.map(function (entry, i) {
+              return <QueueRow key={entry.id} entry={entry} position={i + 2} />
+            })}
+            {/* Los turnos que sobran se muestran libres, como invitacion. */}
+            {free.map(function (position, i) {
+              return (
+                <li className="wr-row wr-row-free" key={'libre' + position}>
+                  <span className="wr-pos">{position}</span>
+                  <span className="wr-slot"><b>+</b></span>
+                  <span className="wr-row-text"><strong>{i === 0 ? T.queue.slotYours : T.queue.slotFree}</strong></span>
+                </li>
+              )
+            })}
+          </ol>
+          {hidden > 0 && <p className="wr-more">{T.queue.more(hidden)}</p>}
+        </section>
       </main>
 
       {sung.length > 0 ? (
@@ -287,10 +293,11 @@ export default function DisplayQueue(props) {
         .wr p, .wr h1, .wr h2, .wr ol { margin: 0; padding: 0; }
         .wr-backdrop, .wr-shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .wr-backdrop { object-fit: cover; opacity: 0.42; }
-        .wr-shade { background: linear-gradient(rgba(10,5,18,0.8), rgba(10,5,18,0) 18%), linear-gradient(90deg, rgba(10,5,18,0.25), rgba(10,5,18,0.6) 60%, rgba(10,5,18,0.8)), radial-gradient(circle at 0 100%, rgba(233,30,140,0.62), rgba(233,30,140,0) 58%), radial-gradient(circle at 62% 0, rgba(124,77,235,0.66), rgba(124,77,235,0) 60%); }
-        .wr-beam { position: absolute; top: -6em; left: 6em; width: 22em; height: 62em; transform-origin: 50% 0; opacity: 0.2; -webkit-clip-path: polygon(49% 0, 51% 0, 100% 100%, 0 100%); clip-path: polygon(49% 0, 51% 0, 100% 100%, 0 100%); background: linear-gradient(#FF5DB4, rgba(255,93,180,0) 85%); animation: wrBeam 9s ease-in-out infinite; }
-        .wr-beam-2 { left: 34em; background: linear-gradient(#9B72FF, rgba(155,114,255,0) 85%); animation-duration: 12s; animation-direction: reverse; }
-        @keyframes wrBeam { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(16deg); } }
+        .wr-shade { background: linear-gradient(rgba(10,5,18,0.8), rgba(10,5,18,0) 18%), radial-gradient(circle at 0 100%, rgba(233,30,140,0.6), rgba(233,30,140,0) 52%), radial-gradient(circle at 100% 100%, rgba(124,77,235,0.66), rgba(124,77,235,0) 52%), rgba(10,5,18,0.45); }
+        .wr-beam { position: absolute; top: -6em; left: 12%; width: 22em; height: 62em; transform-origin: 50% 0; opacity: 0.2; -webkit-clip-path: polygon(49% 0, 51% 0, 100% 100%, 0 100%); clip-path: polygon(49% 0, 51% 0, 100% 100%, 0 100%); background: linear-gradient(#FF5DB4, rgba(255,93,180,0) 85%); animation: wrBeam 9s ease-in-out infinite; }
+        .wr-beam-2 { left: auto; right: 12%; background: linear-gradient(#9B72FF, rgba(155,114,255,0) 85%); animation-name: wrBeam2; animation-duration: 11s; }
+        @keyframes wrBeam { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(-10deg); } }
+        @keyframes wrBeam2 { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(34deg); } }
 
         .wr-top { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1.6em 3em 0; }
         .wr-logo { height: 2.8em; min-height: 44px; width: auto; }
@@ -301,43 +308,52 @@ export default function DisplayQueue(props) {
         .wr-tools button:focus { outline: 3px solid #F4D03F; outline-offset: 3px; }
         .wr-tools button:focus:not(:focus-visible) { outline: none; }
 
-        .wr-main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; padding: 0 3em; }
-        .wr-scan { order: 2; flex: none; width: 31em; margin-left: 3.5em; text-align: center; }
+        .wr-main { position: relative; flex: 1; min-height: 0; display: flex; align-items: stretch; padding: 1em 3em 1.6em; }
+        .wr-panel { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 1.8em; border-radius: 1.8em; background: rgba(11,7,20,0.72); border: 1px solid rgba(155,114,255,0.5); overflow: hidden; }
+        .wr-title { font-size: 1.7em; font-weight: 700; line-height: 1.2; color: #FF5DB4; }
+
+        .wr-next { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .wr-next > * { flex: none; max-width: 100%; }
+        .wr-next .wr-title { max-width: 10em; }
+        .wr-disc { position: relative; width: 16em; margin: 1.3em 0 1em; }
+        .wr-vinyl { width: 16em; height: 16em; box-sizing: border-box; border: 1.1em solid #16111f; box-shadow: 0 0 0 0.2em #9B72FF; animation: wrSpin 14s linear infinite; }
+        .wr-vinyl img { border-radius: 50%; }
+        .wr-badge { position: absolute; right: -1.4em; bottom: -0.9em; width: 7em; }
+        @keyframes wrSpin { to { transform: rotate(360deg); } }
+        .wr-name { font-weight: 700; line-height: 1.08; letter-spacing: -0.01em; color: #F4D03F; overflow-wrap: break-word; word-break: break-word; }
+        .wr-song { margin-top: 0.3em !important; font-size: 1.7em; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .wr-artist { margin-top: 0.15em !important; font-size: 1.4em; line-height: 1.3; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wr-free-mic { width: 19em; }
+        .wr-free { margin-top: 0.5em !important; font-size: 2.8em; font-weight: 700; line-height: 1.1; color: #F4D03F; }
+
+        .wr-scan { flex: none; width: 34em; margin: 0 1.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .wr-host { max-width: 100%; }
         .wr-host img { display: block; margin: 0 auto 0.3em; width: 5em; height: 5em; box-sizing: border-box; border-radius: 50%; object-fit: cover; border: 0.2em solid #fff; background: #0b0714; }
         .wr-host p { font-size: 1.7em; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .wr-scan h1 { white-space: nowrap; font-size: 3.5em; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: #F4D03F; }
+        .wr-scan h1 { margin-bottom: 0.2em; white-space: nowrap; font-size: 3.9em; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: #F4D03F; }
         .wr-scan h1 span { color: #FF5DB4; }
-        .wr-scan-text { margin: 0.2em 0 0.8em !important; font-size: 1.25em; line-height: 1.4; color: rgba(255,255,255,0.9); }
-        .wr-qr { display: inline-block; padding: 0.75em; border-radius: 2em; background: linear-gradient(120deg, #E91E8C, #F4D03F, #8B5CF6); }
+        .wr-scan-text { margin-top: 0.6em !important; font-size: 1.3em; line-height: 1.4; }
+        .wr-qr { padding: 0.75em; border-radius: 2em; background: linear-gradient(120deg, #E91E8C, #F4D03F, #8B5CF6); }
         .wr-qr > div { border-radius: 1.3em !important; }
-
-        .wr-stage { flex: 1; min-width: 0; }
-        .wr-now { display: flex; align-items: center; }
-        .wr-mic { flex: none; width: 24em; }
-        .wr-mic-big { width: 27em; }
-        .wr-mic .mic-art { filter: brightness(0.5) saturate(1.2); }
-        .wr-now-info { flex: 1; min-width: 0; margin-left: 2.6em; }
-        .wr-title { font-size: 1.7em; font-weight: 700; line-height: 1.2; color: #FF5DB4; }
-        .wr-name { margin: 0.06em 0 0.1em !important; font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; color: #F4D03F; overflow-wrap: break-word; word-break: break-word; }
-        .wr-free { font-size: 4.6em; font-weight: 700; line-height: 1.06; letter-spacing: -0.02em; color: #F4D03F; }
-        .wr-free + .wr-song { margin-top: 0.6em !important; font-size: 1.9em; }
-        .wr-song { font-size: 2.2em; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .wr-artist { margin-top: 0.15em !important; font-size: 1.6em; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .wr-round { flex: none; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #8B5CF6, #E91E8C); }
         .wr-round img { width: 100%; height: 100%; object-fit: cover; }
         .wr-round svg { width: 50%; height: 50%; }
 
-        .wr-line { margin-top: 1.8em; }
-        .wr-line-head { display: flex; align-items: baseline; justify-content: space-between; }
-        .wr-line-head p { font-size: 1.3em; font-weight: 600; }
-        .wr-line ol { display: flex; margin: 1em -0.8em 0; list-style: none; }
-        .wr-card { flex: 1 1 0; min-width: 0; max-width: 50%; margin: 0 0.8em; }
-        .wr-card-cover { width: 6.4em; height: 6.4em; }
-        .wr-card-text strong, .wr-card-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .wr-card-text strong { margin-top: 0.45em; font-size: 1.35em; font-weight: 700; line-height: 1.3; }
-        .wr-card-text span { font-size: 1.15em; line-height: 1.35; color: rgba(255,255,255,0.85); }
-        .wr-invite { margin-top: 1.4em !important; padding: 0.9em 1.2em !important; border-radius: 1em; font-size: 1.6em; font-weight: 600; line-height: 1.3; text-align: center; background: rgba(139,92,246,0.35); border: 1px solid rgba(183,156,255,0.6); }
+        .wr-line { display: flex; flex-direction: column; }
+        .wr-line ol { flex: 1; min-height: 0; margin-top: 0.6em; display: flex; flex-direction: column; list-style: none; }
+        .wr-row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; border-top: 1px solid rgba(255,255,255,0.14); }
+        .wr-row:first-child { border-top: 0; }
+        .wr-pos { flex: none; width: 1.2em; font-size: 1.6em; font-weight: 700; color: #B79CFF; }
+        .wr-row-cover, .wr-slot { width: 4em; height: 4em; }
+        .wr-slot { flex: none; box-sizing: border-box; border-radius: 50%; border: 0.15em dashed rgba(183,156,255,0.6); display: flex; align-items: center; justify-content: center; color: #B79CFF; }
+        .wr-slot b { font-size: 1.9em; font-weight: 500; line-height: 1; }
+        .wr-row-text { flex: 1; min-width: 0; margin-left: 0.8em; }
+        .wr-row-text strong, .wr-row-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wr-row-text strong { font-size: 1.25em; font-weight: 700; line-height: 1.3; }
+        .wr-row-text span { font-size: 1.1em; line-height: 1.35; color: rgba(255,255,255,0.85); }
+        .wr-row-free .wr-row-text strong { font-size: 1.35em; font-weight: 500; color: rgba(255,255,255,0.75); }
+        .wr-more { flex: none; padding-top: 0.6em !important; font-size: 1.3em; font-weight: 600; color: #F4D03F; }
 
         .wr-ticker { position: relative; flex: none; overflow: hidden; background: #0b0714; border-top: 0.15em solid #8B5CF6; }
         .wr-ticker-track { display: flex; width: max-content; min-width: 200%; animation: wrTicker 45s linear infinite; }
@@ -353,23 +369,15 @@ export default function DisplayQueue(props) {
         .wr-in { animation: wrIn 0.5s ease-out both; }
         /* Sin opacidad: si la tele va lenta, el texto igual se lee desde el inicio. */
         @keyframes wrIn { from { transform: translateX(1.4em); } to { transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .wr-in, .wr-ticker-track, .wr-beam { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .wr-in, .wr-ticker-track, .wr-beam, .wr-vinyl { animation: none; } }
 
         .wr-stacked { height: auto; min-height: 100vh; }
         .wr-stacked .wr-top { padding: 16px 20px 20px; }
         .wr-stacked .wr-main { display: block; padding: 0 20px 28px; }
-        .wr-stacked .wr-scan { width: auto; margin: 0; }
+        .wr-stacked .wr-scan { width: auto; margin: 28px 0; }
         .wr-stacked .wr-scan h1 { font-size: 3em; }
-        .wr-stacked .wr-stage { margin-top: 28px; }
-        .wr-stacked .wr-now { display: block; text-align: center; }
-        .wr-stacked .wr-mic { width: 18em; margin: 0 auto; }
-        .wr-stacked .wr-now-info { margin: 16px 0 0; }
-        .wr-stacked .wr-free { font-size: 3em; }
-        .wr-stacked .wr-line ol { display: block; margin: 8px 0 0; }
-        .wr-stacked .wr-card { display: flex; align-items: center; max-width: none; margin: 0; padding: 8px 0; }
-        .wr-stacked .wr-card-cover { width: 4em; height: 4em; }
-        .wr-stacked .wr-card-text { flex: 1; min-width: 0; margin-left: 12px; }
-        .wr-stacked .wr-card-text strong { margin-top: 0; }
+        .wr-stacked .wr-row { padding: 10px 0; }
+        .wr-stacked .wr-line ol { display: block; }
       `}</style>
     </div>
   )
