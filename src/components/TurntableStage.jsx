@@ -38,7 +38,11 @@ const Disc = memo(function Disc({ artwork, phase }) {
 
   // Cambia la velocidad sin que el disco salte de posición.
   useEffect(() => {
-    if (animRef.current) animRef.current.updatePlaybackRate(phase === 'singing' ? 1 : 0.45)
+    // Los televisores viejos no tienen updatePlaybackRate.
+    const anim = animRef.current
+    const rate = phase === 'singing' ? 1 : 0.45
+    if (anim && anim.updatePlaybackRate) anim.updatePlaybackRate(rate)
+    else if (anim) anim.playbackRate = rate
   }, [phase])
 
   return (
@@ -48,7 +52,7 @@ const Disc = memo(function Disc({ artwork, phase }) {
           {artwork && !failed ? (
             <img src={artwork} alt="" onError={() => setFailed(true)} />
           ) : (
-            <img className="tt-logo" src="/landing/retroke-logo-oficial-neon.png" alt="" />
+            <img className="tt-logo" src="/landing/retroke-logo-neon-480.png" alt="" />
           )}
         </div>
       </div>
@@ -111,16 +115,19 @@ export function Turntable({ artwork, phase, lit }) {
         <circle cx="96" cy="11" r="3.4" fill="url(#tt-metal)" />
       </svg>
       <style>{`
-        .tt-deck { position: relative; width: min(100%, 46vh); aspect-ratio: 104 / 100; }
-        .tt-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-        .tt-disc { position: absolute; left: 6.73%; top: 11%; width: 76.92%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 44px rgba(139,92,246,0.4); transition: box-shadow 0.8s ease; }
+        /* Sin aspect-ratio, inset ni min(): los televisores viejos los ignoran. */
+        .tt-deck { position: relative; width: 100%; max-width: 46vh; }
+        .tt-deck::before, .tt-disc::before { content: ''; display: block; padding-top: 96.154%; }
+        .tt-disc::before { padding-top: 100%; }
+        .tt-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+        .tt-disc { position: absolute; left: 6.73%; top: 11%; width: 76.92%; border-radius: 50%; box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 44px rgba(139,92,246,0.4); transition: box-shadow 0.8s ease; }
         .tt-singing .tt-disc { box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 64px rgba(233,30,140,0.65); }
-        .tt-vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #0b090f 0 1.5px, #1d1925 2px 3px); }
-        .tt-label { position: absolute; inset: 19%; border-radius: 50%; overflow: hidden; background: #1D0B2B; box-shadow: 0 0 0 3px #0b090f, 0 0 0 4px rgba(244,208,63,0.75); display: flex; align-items: center; }
+        .tt-vinyl { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #0b090f 0 1.5px, #1d1925 2px 3px); background-color: #0f0c15; }
+        .tt-label { position: absolute; top: 19%; right: 19%; bottom: 19%; left: 19%; border-radius: 50%; overflow: hidden; background: #1D0B2B; box-shadow: 0 0 0 3px #0b090f, 0 0 0 4px rgba(244,208,63,0.75); display: flex; align-items: center; }
         .tt-label img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .tt-label .tt-logo { height: auto; padding: 4%; }
-        .tt-shine { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 28deg, transparent 0deg, rgba(255,255,255,0.2) 22deg, transparent 48deg, transparent 180deg, rgba(255,255,255,0.15) 204deg, transparent 230deg); }
-        .tt-spindle { position: absolute; left: 50%; top: 50%; width: 4.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #e9e6f0; box-shadow: 0 0 0 3px #0b090f; }
+        .tt-shine { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: conic-gradient(from 28deg, transparent 0deg, rgba(255,255,255,0.2) 22deg, transparent 48deg, transparent 180deg, rgba(255,255,255,0.15) 204deg, transparent 230deg); }
+        .tt-spindle { position: absolute; left: 50%; top: 50%; width: 4.5%; height: 4.5%; transform: translate(-50%, -50%); border-radius: 50%; background: #e9e6f0; box-shadow: 0 0 0 3px #0b090f; }
         .tt-arm { transform-box: view-box; transform-origin: 96px 11px; transition: transform 1.2s cubic-bezier(0.3, 0.8, 0.3, 1); }
         .tt-singing .tt-arm { transform: rotate(22deg); }
         @media (prefers-reduced-motion: reduce) { .tt-arm, .tt-disc { transition: none; } }

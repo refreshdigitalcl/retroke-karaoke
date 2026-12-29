@@ -3,6 +3,9 @@ import { defineConfig } from 'vite'
 
   export default defineConfig({
     plugins: [react()],
+    // Los televisores llevan navegadores de varios años atras. Sin esto el
+    // sitio se compila solo para Chrome 87+ y en ellos queda en negro.
+    build: { target: ['chrome64', 'edge79', 'firefox67', 'safari12'] },
         server: {
     host: true,
           port: 5173

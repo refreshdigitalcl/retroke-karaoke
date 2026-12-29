@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useKaraokeSession } from '../contexts/KaraokeSessionContext'
-import RetroEqualizer from '../components/RetroEqualizer'
+import QRCode from '../components/QRCode'
+import FullscreenButton from '../components/FullscreenButton'
+import { Turntable, TURNTABLE_STEPS, largeArtwork } from '../components/TurntableStage'
 import { useLanguage } from '../lib/i18n'
 import { useSongArtist } from '../lib/useSongArtist'
+
+// Sala de espera de la tele. Queda horas encendida y se abre en televisores con
+// navegadores viejos, asi que a proposito:
+//   - solo se mueven el disco (transform) y las luces del plato; nada de blur,
+//     mascaras ni sombras animadas.
+//   - las medidas van en em sobre una unidad calculada segun la pantalla, sin
+//     clamp(), inset, aspect-ratio ni gap en flex, que esos navegadores ignoran.
+
+var MAX_ROWS = 4
 
 // El indice rota (y persiste en localStorage) independiente del idioma --
 // solo se guarda la POSICION, nunca el texto. Asi, si alguien cambia de
@@ -19,110 +30,6 @@ function nextHeroPhraseIndex() {
   } catch (e) {}
   return idx
 }
-import QRCode from '../components/QRCode'
-import FloatingDecor from '../components/FloatingDecor'
-import FullscreenButton from '../components/FullscreenButton'
-import FallingParty from '../components/FallingParty'
-import RetroNeonBg from '../components/RetroNeonBg'
-
-function QueueRow(props) {
-  var entry = props.entry
-  var position = props.position
-  var isNext = position === 1
-  var T = useLanguage().T
-
-  var found = useSongArtist(entry)
-
-  var accentColor = isNext ? '#7ED957' : position === 2 ? '#F4D03F' : '#8B5CF6'
-
-  return (
-    <div
-      className="relative rounded-2xl p-4 flex items-center gap-4 queue-row-in"
-      style={{
-        background: isNext ? 'linear-gradient(90deg, rgba(126,217,87,0.14), rgba(20,15,30,0.85))' : 'rgba(20,15,30,0.75)',
-        border: '1.5px solid ' + (isNext ? 'rgba(126,217,87,0.6)' : 'rgba(139,92,246,0.28)'),
-        boxShadow: isNext ? '0 0 20px -4px rgba(126,217,87,0.5)' : 'none'
-      }}
-    >
-      <div
-        className="w-10 h-10 rounded-full flex items-center justify-center text-base font-extrabold shrink-0"
-        style={{ background: 'rgba(0,0,0,0.4)', border: '2px solid ' + accentColor, color: accentColor }}
-      >
-        {position}
-      </div>
-      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-2xl" style={{ background: 'linear-gradient(135deg, #8B5CF6, #E91E8C)' }}>
-        {found.artwork ? (
-          <img src={found.artwork} alt={entry.song} className="w-full h-full object-cover" />
-        ) : (
-          entry.avatar
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-2xl font-bold text-white truncate">{entry.name}</p>
-        <p className="text-base truncate" style={{ color: accentColor }}>
-          {found.loading ? T.common.searching : found.artist || entry.song}
-        </p>
-        {(found.loading || found.artist) && <p className="text-base text-neutral-400 truncate">{entry.song}</p>}
-      </div>
-      {isNext && (
-        <span className="ready-pulse text-sm font-extrabold px-3 py-1.5 rounded-full shrink-0 tracking-wide" style={{ background: '#7ED957', color: '#0a0a0a' }}>
-          🎤 {T.queue.ready}
-        </span>
-      )}
-    </div>
-  )
-}
-
-function Backstage(props) {
-  var queue = props.queue
-  var T = useLanguage().T
-  var rows = []
-  var i = 0
-  while (i < queue.length) {
-    rows.push(<QueueRow key={queue[i].id} entry={queue[i]} position={i + 1} />)
-    i = i + 1
-  }
-
-  return (
-    <div
-      className="w-full h-full flex flex-col rounded-3xl px-6 py-5 md:px-7 md:py-6 backstage-glow"
-      style={{ background: 'rgba(10,8,18,0.82)', border: '2px solid rgba(139,92,246,0.5)' }}
-    >
-      <div className="flex items-center gap-2.5 mb-4">
-        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: '#7ED957', boxShadow: '0 0 8px 2px rgba(126,217,87,0.8)' }} />
-        <p className="text-xs md:text-sm tracking-[4px] uppercase font-bold" style={{ color: '#F4D03F' }}>
-          {T.queue.waitingListTitle}
-        </p>
-      </div>
-      {rows.length === 0 && (
-        <p className="text-base text-neutral-400">
-          {T.queue.waitingListEmpty}
-        </p>
-      )}
-      <div className="flex flex-col gap-3 overflow-y-auto pr-1" style={{ maxHeight: '45vh' }}>{rows}</div>
-      <style>{`
-        .ready-pulse {
-          animation: readyPulse 1.4s ease-in-out infinite;
-        }
-        @keyframes readyPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 0 10px 2px rgba(126,217,87,0.6); }
-          50% { transform: scale(1.08); box-shadow: 0 0 18px 6px rgba(126,217,87,0.95); }
-        }
-        .queue-row-in {
-          animation: queueRowIn 0.4s ease-out both;
-        }
-        @keyframes queueRowIn {
-          from { opacity: 0; transform: translateX(12px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        .backstage-glow {
-          box-shadow: 0 0 40px -10px rgba(139,92,246,0.4), inset 0 0 30px rgba(0,0,0,0.4);
-        }
-      `}</style>
-    </div>
-  )
-}
-
 function groupRatings(ratings) {
   var map = {}
   var order = []
@@ -148,352 +55,284 @@ function groupRatings(ratings) {
   return result
 }
 
-function useViewportSize() {
-  var sizeState = useState(function () {
-    if (typeof window === 'undefined') return { w: 1920, h: 1080 }
-    return { w: window.innerWidth, h: window.innerHeight }
-  })
-  var size = sizeState[0]
-  var setSize = sizeState[1]
+// 1em = 20px en una tele de 1920x1080, y la misma proporcion en cualquier otra.
+// En vertical (celular, tablet parada) las dos mitades van una bajo la otra.
+function measure() {
+  var w = window.innerWidth
+  var h = window.innerHeight
+  var stacked = w < 700 || h > w
+  return { stacked: stacked, unit: stacked ? Math.max(12, Math.min(20, w / 28)) : Math.max(8, Math.min(w / 96, h / 54)) }
+}
 
+function useScreenUnit() {
+  var state = useState(measure)
   useEffect(function () {
-    function onResize() {
-      setSize({ w: window.innerWidth, h: window.innerHeight })
-    }
+    function onResize() { state[1](measure()) }
     window.addEventListener('resize', onResize)
     return function () { window.removeEventListener('resize', onResize) }
   }, [])
+  return state[0]
+}
 
-  return size
+// Las luces del plato suben y bajan solas, como esperando a quien canta.
+function useIdleLights() {
+  var state = useState(0)
+  useEffect(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      state[1](Math.round(TURNTABLE_STEPS / 2))
+      return
+    }
+    var beat = 0
+    var id = setInterval(function () {
+      beat = beat + 1
+      state[1](Math.round((0.55 + 0.38 * Math.sin(beat / 2.2) + 0.07 * Math.sin(beat * 1.9)) * TURNTABLE_STEPS))
+    }, 220)
+    return function () { clearInterval(id) }
+  }, [])
+  return state[0]
+}
+
+function IdleTurntable(props) {
+  var lit = useIdleLights()
+  return <Turntable artwork={props.artwork} phase="ready" lit={lit} />
+}
+
+function Face(props) {
+  var entry = props.entry
+  return (
+    <span className="wr-face">
+      {entry.photo ? <img src={entry.photo} alt="" /> : entry.avatar}
+    </span>
+  )
+}
+
+function NextUp(props) {
+  var entry = props.entry
+  var T = props.T
+  var found = useSongArtist(entry)
+  return (
+    <section className={props.alone ? 'wr-next wr-alone' : 'wr-next'}>
+      <div className="wr-deck"><IdleTurntable artwork={largeArtwork(found.artwork)} /></div>
+      <div className="wr-next-info wr-in" key={entry.id}>
+        <p className="wr-label">{T.queue.upNext}</p>
+        <div className="wr-person">
+          <Face entry={entry} />
+          <h2 className={entry.name.length > 12 ? 'wr-name wr-name-long' : 'wr-name'}>{entry.name}</h2>
+        </div>
+        <p className="wr-song">{entry.song}</p>
+        {found.artist && <p className="wr-artist">{found.artist}</p>}
+      </div>
+    </section>
+  )
+}
+
+function QueueRow(props) {
+  var entry = props.entry
+  var found = useSongArtist(entry)
+  return (
+    <li className="wr-row wr-in">
+      <span className="wr-pos">{props.position}</span>
+      <Face entry={entry} />
+      <span className="wr-row-text">
+        <strong>{entry.name}</strong>
+        <span>{entry.song}{found.artist ? ', ' + found.artist : ''}</span>
+      </span>
+    </li>
+  )
+}
+
+function Icon(props) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {props.children}
+    </svg>
+  )
 }
 
 export default function DisplayQueue(props) {
   var muted = props.muted
-  var toggleMute = props.toggleMute
-  var musicEnabled = props.musicEnabled
   var session = useKaraokeSession()
   var language = useLanguage()
   var T = language.T
   var barName = session.barName
-  var speedTestOpenState = useState(false)
-  var speedTestOpen = speedTestOpenState[0]
-  var setSpeedTestOpen = speedTestOpenState[1]
-  var workspacePlan = session.workspacePlan
-  var logoUrl = session.hasFeature('custom_branding') ? session.logoUrl : null
-  var spaceParam = session.spaceParam
-  var sessionCode = session.sessionCode
   var queue = session.queue
-  var ratings = session.ratings
+  var screen = useScreenUnit()
+  var speedTestState = useState(false)
+  var setSpeedTestOpen = speedTestState[1]
 
-  var viewport = useViewportSize()
-  // QR proporcional a la altura real de la ventana, con piso y techo
-  // razonables para que nunca quede minusculo ni gigante.
-  var qrSize = Math.round(Math.max(196, Math.min(322, viewport.h * 0.294)))
+  // El logo propio es de Pro; en gratis va el de Retroke.
+  var isPro = session.workspacePlan === 'PRO'
+  var logoUrl = isPro && session.hasFeature('custom_branding') ? session.logoUrl : null
 
-  // Ver el comentario junto a nextHeroPhraseIndex(): se guarda solo la
-  // posicion, el texto se resuelve siempre con el diccionario del idioma
-  // actual -- asi cambiar de idioma a mitad de la noche no salta a otra
-  // frase random.
-  var heroPhraseIndexState = useState(nextHeroPhraseIndex)
-  var heroPhraseIndex = heroPhraseIndexState[0]
-  var heroPhrase = T.queue.heroPhrases[heroPhraseIndex % T.queue.heroPhrases.length]
+  var phraseIndexState = useState(nextHeroPhraseIndex)
+  var phrase = T.queue.heroPhrases[phraseIndexState[0] % T.queue.heroPhrases.length]
 
-  var sungTonight = groupRatings(ratings)
-
-  var sungIndexState = useState(0)
-  var sungIndex = sungIndexState[0]
-  var setSungIndex = sungIndexState[1]
-
-  useEffect(function () {
-    if (sungTonight.length < 2) return
-    var id = setInterval(function () {
-      setSungIndex(function (prev) {
-        return (prev + 1) % sungTonight.length
-      })
-    }, 4000)
-    return function () {
-      clearInterval(id)
-    }
-  }, [sungTonight.length])
-
-  var currentSung = sungTonight.length > 0 ? sungTonight[sungIndex % sungTonight.length] : null
-
-  var origin = ''
-  if (typeof window !== 'undefined') {
-    origin = window.location.origin
-  }
-  var registerUrl = origin + '/registro?' + spaceParam
+  var sung = groupRatings(session.ratings).slice(-4).reverse()
+  var rows = queue.slice(1, 1 + MAX_ROWS)
+  var hidden = queue.length - 1 - rows.length
+  var registerUrl = window.location.origin + '/registro?' + session.spaceParam
 
   return (
-    <div className="h-screen relative overflow-hidden flex flex-col" style={{ background: 'var(--rk-bg-gradient, #05030a)' }}>
-      <RetroNeonBg />
-      <RetroEqualizer />
-      <FloatingDecor />
-      <FallingParty />
-
-      <div className="fixed top-5 right-5 z-30 flex flex-col gap-3">
-        <FullscreenButton />
-        {musicEnabled && (
-          <button
-            onClick={toggleMute}
-            className="w-11 h-11 rounded-full flex items-center justify-center border-2 transition-colors sound-neon-btn active:scale-95"
-            style={{ borderColor: '#F4D03F', background: 'rgba(15,10,20,0.85)' }}
-            title={muted ? T.queue.muteOn : T.queue.muteOff}
-            aria-label={muted ? T.queue.muteOn : T.queue.muteOff}
-          >
-            {muted ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4D03F" strokeWidth="2">
-                <path d="M4 9v6h4l5 4V5L8 9H4z" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M16 9l5 6M21 9l-5 6" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4D03F" strokeWidth="2">
-                <path d="M4 9v6h4l5 4V5L8 9H4z" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M16.5 8.5a5 5 0 0 1 0 7" strokeLinecap="round" />
-                <path d="M19.2 6a9 9 0 0 1 0 12" strokeLinecap="round" />
-              </svg>
-            )}
+    <div className={'wr' + (screen.stacked ? ' wr-stacked' : '')} style={{ fontSize: screen.unit + 'px' }}>
+      <header className="wr-top">
+        <div className="wr-room">
+          {!isPro && <img src="/landing/retroke-logo-neon-480.png" alt="Retroke" />}
+          {logoUrl ? <img src={logoUrl} alt={barName} /> : <p>{barName}</p>}
+        </div>
+        <div className="wr-tools">
+          <FullscreenButton />
+          {props.musicEnabled && (
+            <button type="button" onClick={props.toggleMute} title={muted ? T.queue.muteOn : T.queue.muteOff} aria-label={muted ? T.queue.muteOn : T.queue.muteOff}>
+              <Icon>
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                {muted ? <path d="M16 9l5 6M21 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7M19.2 6a9 9 0 0 1 0 12" />}
+              </Icon>
+            </button>
+          )}
+          <button type="button" onClick={function () { setSpeedTestOpen(true) }} title={T.queue.speedTestTitle} aria-label={T.queue.speedTestTitle}>
+            <Icon>
+              <path d="M2 8.5C7 3.5 17 3.5 22 8.5M5.5 12C9 8.5 15 8.5 18.5 12M9 15.5C10.5 14 13.5 14 15 15.5M12 19h.01" />
+            </Icon>
           </button>
-        )}
-        <button
-          onClick={function () { setSpeedTestOpen(true) }}
-          className="w-11 h-11 rounded-full flex items-center justify-center border-2 transition-colors sound-neon-btn active:scale-95"
-          style={{ borderColor: '#F4D03F', background: 'rgba(15,10,20,0.85)' }}
-          title={T.queue.speedTestTitle}
-          aria-label={T.queue.speedTestTitle}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4D03F" strokeWidth="2">
-            <path d="M2 8.5C7 3.5 17 3.5 22 8.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M5.5 12C9 8.5 15 8.5 18.5 12" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M9 15.5C10.5 14 13.5 14 15 15.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="12" cy="19" r="1.1" fill="#F4D03F" stroke="none" />
-          </svg>
-        </button>
-        {/* Selector de idioma: mismo porte/estilo que los demas iconos de
-            este stack (mute/speed test/cambiar sala), pedido explicito.
-            Es un boton de texto (no SVG) porque lo mas claro para un
-            selector de idioma es mostrar la sigla del idioma AL QUE SE
-            CAMBIA con un toque -- convencion estandar en apps/TVs. */}
-        <button
-          onClick={language.toggleLang}
-          className="w-11 h-11 rounded-full flex items-center justify-center border-2 transition-colors sound-neon-btn active:scale-95"
-          style={{ borderColor: '#F4D03F', background: 'rgba(15,10,20,0.85)' }}
-          title={T.queue.langToggleTitle}
-          aria-label={T.queue.langToggleTitle}
-        >
-          <span className="text-xs font-extrabold tracking-wide" style={{ color: '#F4D03F' }}>
+          <button type="button" onClick={language.toggleLang} title={T.queue.langToggleTitle} aria-label={T.queue.langToggleTitle}>
             {language.lang === 'es' ? 'EN' : 'ES'}
-          </span>
-        </button>
-        <button
-          onClick={function () {
-            try { localStorage.removeItem('retroke_last_room') } catch (e) {}
-            window.location.href = '/'
-          }}
-          className="w-11 h-11 rounded-full flex items-center justify-center border-2 transition-colors sound-neon-btn active:scale-95"
-          style={{ borderColor: '#F4D03F', background: 'rgba(15,10,20,0.85)' }}
-          title={T.queue.changeRoom}
-          aria-label={T.queue.changeRoom}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4D03F" strokeWidth="2">
-            <path d="M4 11L12 4l8 7" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M6 10v9a1 1 0 0 0 1 1h3v-5h4v5h3a1 1 0 0 0 1-1v-9" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
-
-      {speedTestOpen && <SpeedTestModal onClose={function () { setSpeedTestOpen(false) }} />}
-
-      <header className="flex items-center justify-center gap-2.5 relative z-10 pt-4 pb-1 shrink-0">
-        {workspacePlan !== 'PRO' ? (
-          <div
-            className="queue-neon-ring px-6 py-2.5 rounded-full flex items-center"
-            style={{
-              background: 'rgba(10,6,15,0.72)',
-              backdropFilter: 'blur(6px)',
-              boxShadow: '0 0 28px 4px rgba(233,30,140,0.35), 0 0 0 1px rgba(255,255,255,0.04) inset'
+          </button>
+          <button
+            type="button"
+            onClick={function () {
+              try { localStorage.removeItem('retroke_last_room') } catch (e) {}
+              window.location.href = '/'
             }}
+            title={T.queue.changeRoom}
+            aria-label={T.queue.changeRoom}
           >
-            <img
-              src="/landing/retroke-logo.png"
-              alt="Retroke"
-              className="h-14 w-auto"
-              style={{ filter: 'drop-shadow(0 0 10px rgba(233,30,140,0.7)) drop-shadow(0 0 20px rgba(139,92,246,0.5))' }}
-            />
-          </div>
-        ) : logoUrl ? (
-          <div
-            className="queue-neon-ring px-6 py-2.5 rounded-full flex items-center"
-            style={{
-              background: 'rgba(10,6,15,0.72)',
-              backdropFilter: 'blur(6px)',
-              boxShadow: '0 0 28px 4px rgba(233,30,140,0.35), 0 0 0 1px rgba(255,255,255,0.04) inset'
-            }}
-          >
-            <img
-              src={logoUrl}
-              alt={barName}
-              className="h-14 w-auto object-contain"
-              style={{ maxWidth: '260px', filter: 'drop-shadow(0 0 10px rgba(233,30,140,0.5)) drop-shadow(0 0 20px rgba(139,92,246,0.35))' }}
-            />
-          </div>
-        ) : (
-          <>
-            <span className="text-xl">🎤</span>
-            <div
-              className="queue-neon-ring px-5 py-2 rounded-full"
-              style={{ background: 'linear-gradient(90deg, #E91E8C, #8B5CF6)', boxShadow: '0 0 22px -4px rgba(233,30,140,0.7)' }}
-            >
-              <span className="text-sm md:text-base font-extrabold text-white tracking-wide">
-                {barName}
-              </span>
-            </div>
-          </>
-        )}
+            <Icon><path d="M4 11L12 4l8 7M6 10v9a1 1 0 0 0 1 1h3v-5h4v5h3a1 1 0 0 0 1-1v-9" /></Icon>
+          </button>
+        </div>
       </header>
 
-      <main className="relative z-10 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-6xl w-full mx-auto px-6 md:px-8 pb-3 pt-1">
-        <div className="flex flex-col items-center justify-center text-center min-h-0" style={{ gap: 'clamp(10px, 2.2vh, 22px)' }}>
-          <div>
-            <div className="flex items-center justify-center gap-2.5 relative z-10" style={{ marginBottom: -4, transform: 'translateY(-10px)' }}>
-              <span className="hero-eyebrow-emoji eyebrow-emoji-1" aria-hidden="true">🔥</span>
-              <span className="hero-eyebrow-emoji eyebrow-emoji-2" aria-hidden="true">🤯</span>
-              <span className="hero-eyebrow-emoji eyebrow-emoji-3" aria-hidden="true">💣</span>
-              <span className="hero-eyebrow-emoji eyebrow-emoji-4" aria-hidden="true">😍</span>
-            </div>
-            <p
-              className="tracking-[4px] uppercase font-bold mb-2 relative"
-              style={{ color: '#F4D03F', fontSize: 'clamp(10px, 1.5vh, 14px)' }}
-            >
-              {T.queue.eyebrow}
-            </p>
-            <h1
-              className="hero-title font-extrabold leading-tight"
-              style={{ fontSize: 'clamp(1.3rem, 4.4vh, 2.5rem)' }}
-            >
-              {heroPhrase}
-            </h1>
-          </div>
+      <main className="wr-main">
+        <section className="wr-scan">
+          <h1>{T.queue.scanTitle}</h1>
+          <p>{T.queue.scanText}</p>
+          <div className="wr-qr"><QRCode url={registerUrl} size={Math.round(screen.unit * 24)} /></div>
+        </section>
 
-          <p
-            className="font-bold hero-subtitle max-w-lg"
-            style={{ color: '#E91E8C', fontSize: 'clamp(1.05rem, 2.6vh, 1.5rem)' }}
-          >
-            {T.queue.subtitle}
-          </p>
-
-          <div className="queue-neon-ring relative rounded-[1.75rem] px-6 py-4 flex flex-col items-center gap-2.5" style={{ background: 'rgba(12,8,20,0.9)', boxShadow: '0 0 24px -6px rgba(244,208,63,0.4)' }}>
-            <QRCode url={registerUrl} size={qrSize} />
-            <p className="font-bold tracking-wide" style={{ color: '#FFFFFF', fontSize: 'clamp(13px, 1.7vh, 16px)' }}>
-              {barName}
-            </p>
-          </div>
-
-          {currentSung && (
-            <div className="queue-neon-ring w-full max-w-[360px] rounded-2xl px-5 py-2.5" style={{ background: 'rgba(15,10,20,0.8)' }}>
-              <p
-                className="tracking-widest uppercase font-bold mb-1 text-center"
-                style={{ color: '#8B5CF6', fontSize: 'clamp(9px, 1.2vh, 12px)' }}
-              >
-                {T.queue.sungTonight}
-              </p>
-              <div style={{ height: 'clamp(26px, 3.4vh, 36px)' }} className="flex items-center justify-center overflow-hidden">
-                <div
-                  key={currentSung.id + '-' + sungIndex}
-                  className="glitch-row flex items-center gap-3"
-                >
-                  <span className="text-white font-bold" style={{ fontSize: 'clamp(15px, 2.3vh, 20px)' }}>{currentSung.name}</span>
-                  <span className="font-extrabold" style={{ color: '#F4D03F', fontSize: 'clamp(15px, 2.3vh, 20px)' }}>{currentSung.average}</span>
-                </div>
-              </div>
-            </div>
+        <div className="wr-stage">
+          {queue.length === 0 ? (
+            <section className="wr-empty">
+              <div className="wr-deck wr-deck-big"><IdleTurntable artwork="" /></div>
+              <h2>{phrase}</h2>
+              <p>{T.queue.stageFree}</p>
+            </section>
+          ) : (
+            <>
+              <NextUp entry={queue[0]} alone={rows.length === 0} T={T} />
+              {rows.length > 0 && (
+                <ol className="wr-list" start={2}>
+                  {rows.map(function (entry, i) {
+                    return <QueueRow key={entry.id} entry={entry} position={i + 2} />
+                  })}
+                </ol>
+              )}
+              {hidden > 0 && <p className="wr-more">{T.queue.more(hidden)}</p>}
+            </>
           )}
-          <style>{`
-            .glitch-row {
-              animation: glitchIn 0.5s steps(3) forwards;
-            }
-            @keyframes glitchIn {
-              0% { opacity: 0; transform: translate(-6px, 2px); text-shadow: 2px 0 #E91E8C, -2px 0 #7ED957; }
-              15% { opacity: 1; transform: translate(4px, -2px); text-shadow: -3px 0 #8B5CF6, 3px 0 #F4D03F; }
-              30% { transform: translate(-3px, 1px); text-shadow: 2px 0 #E91E8C, -2px 0 #7ED957; }
-              45% { transform: translate(2px, -1px); text-shadow: none; }
-              60%, 100% { transform: translate(0,0); text-shadow: none; opacity: 1; }
-            }
-            .hero-title {
-              color: #ffffff;
-              letter-spacing: 0.5px;
-              animation: heroEntrance 0.7s steps(4) both;
-              text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55), 0 0 30px rgba(139, 92, 246, 0.35);
-            }
-            @keyframes heroEntrance {
-              0% { opacity: 0; transform: translate(-10px, 4px) scale(0.96); }
-              25% { opacity: 1; transform: translate(6px, -3px) scale(1.02); }
-              50% { transform: translate(-4px, 2px) scale(0.99); }
-              75% { transform: translate(2px, -1px) scale(1.01); }
-              100% { opacity: 1; transform: translate(0,0) scale(1); }
-            }
-            .hero-subtitle {
-              text-shadow: 0 0 10px rgba(233, 30, 140, 0.55);
-            }
-            .sound-neon-btn {
-              box-shadow: 0 0 14px -2px rgba(244, 208, 63, 0.5);
-            }
-            .hero-eyebrow-emoji {
-              font-size: 22px;
-              line-height: 1;
-              filter: drop-shadow(0 3px 8px rgba(0,0,0,0.5));
-              animation: eyebrowEmojiFloat 3.2s ease-in-out infinite;
-              display: inline-block;
-            }
-            .eyebrow-emoji-1 { animation-delay: 0s; }
-            .eyebrow-emoji-2 { animation-delay: -0.8s; }
-            .eyebrow-emoji-3 { animation-delay: -1.6s; }
-            .eyebrow-emoji-4 { animation-delay: -2.4s; }
-            @keyframes eyebrowEmojiFloat {
-              0%, 100% { transform: translateY(0) rotate(-5deg); }
-              50% { transform: translateY(-6px) rotate(5deg); }
-            }
-            /* Mismo "anillo de flujo de colores" animado que el avatar de
-               DisplayCalled.jsx (.called-neon-ring) -- pedido explicito
-               para reemplazar los bordes solidos (amarillo, morado) del QR,
-               "Ya cantaron esta noche" y el logo por este mismo lenguaje
-               visual. Tecnica padding+mask: el gradiente pinta un cuadrado
-               completo, la mascara le quita el centro y deja solo el aro
-               del grosor del padding. border-radius:inherit hace que el
-               mismo anillo sirva para el QR (esquinas muy redondeadas), la
-               caja de "ya cantaron" (esquinas normales) y el logo
-               (pastilla completa) sin repetir la regla tres veces. */
-            .queue-neon-ring {
-              position: relative;
-            }
-            /* Estatico a proposito: esta pantalla queda horas encendida en el
-               bar, y 5 instancias simultaneas de filter:drop-shadow +
-               background-position animados (una por cada caja con este
-               anillo) forzaban repaint constante y generaban el lag
-               reportado. El gradiente sigue ahi, solo que fijo -- misma
-               tecnica que ya se usa (estatica) en ShareResultCard.jsx y en
-               la tarjeta server-side de api/momento-card.js. */
-            .queue-neon-ring::before {
-              content: '';
-              position: absolute;
-              inset: 0;
-              z-index: 1;
-              border-radius: inherit;
-              padding: 2.5px;
-              box-sizing: border-box;
-              background: linear-gradient(120deg, #E91E8C, #F4D03F, #8B5CF6, #7ED957, #E91E8C);
-              -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-              -webkit-mask-composite: xor;
-              mask-composite: exclude;
-              pointer-events: none;
-            }
-          `}</style>
-        </div>
-
-        <div className="min-h-0 h-full">
-          <Backstage queue={queue} />
         </div>
       </main>
+
+      {sung.length > 0 && (
+        <footer className="wr-sung">
+          <span className="wr-label">{T.queue.sungTonight}</span>
+          {sung.map(function (s) {
+            return <span key={s.id} className="wr-sung-item">{s.name} <strong>{language.lang === 'es' ? s.average.replace('.', ',') : s.average}</strong></span>
+          })}
+        </footer>
+      )}
+
+      {speedTestState[0] && <SpeedTestModal onClose={function () { setSpeedTestOpen(false) }} />}
+
+      <style>{`
+        .wr { position: relative; height: 100vh; overflow: hidden; box-sizing: border-box; padding: 2em 3.6em 2.2em; display: flex; flex-direction: column; color: #fff; font-family: 'Poppins', system-ui, sans-serif; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.36), rgba(233,30,140,0) 48%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.42), rgba(139,92,246,0) 55%), #07040d; }
+        .wr p, .wr h1, .wr h2, .wr ol { margin: 0; padding: 0; }
+        .wr-top { flex: none; display: flex; align-items: center; justify-content: space-between; }
+        .wr-room { min-width: 0; display: flex; align-items: center; }
+        .wr-room img { height: 3.8em; width: auto; max-width: 14em; object-fit: contain; margin-right: 1.2em; }
+        .wr-room p { font-size: 1.9em; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wr-tools { flex: none; display: flex; }
+        .wr-tools button { width: 44px; height: 44px; margin-left: 10px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); font-size: 15px; font-weight: 700; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.2); box-shadow: none; }
+        .wr-tools button svg { stroke: currentColor; }
+        .wr-tools button:hover { background: rgba(255,255,255,0.16); }
+        .wr-tools button:focus { outline: 3px solid #F4D03F; outline-offset: 3px; }
+        .wr-tools button:focus:not(:focus-visible) { outline: none; }
+
+        .wr-main { flex: 1; min-height: 0; display: flex; align-items: center; }
+        .wr-scan { flex: none; width: 35em; text-align: center; }
+        .wr-scan h1 { white-space: nowrap; font-size: 4em; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+        .wr-scan p { max-width: 16.5em; margin: 0.5em auto 1.1em; font-size: 1.6em; line-height: 1.4; color: rgba(255,255,255,0.86); }
+        .wr-qr { display: inline-block; padding: 0.35em; border-radius: 1.7em; background: linear-gradient(120deg, #E91E8C, #F4D03F, #8B5CF6); }
+        .wr-qr > div { border-radius: 1.4em !important; }
+
+        .wr-stage { flex: 1; min-width: 0; margin-left: 4.5em; }
+        .wr-label { color: #F4D03F; font-size: 1.5em; font-weight: 700; line-height: 1.2; }
+        .wr-deck { flex: none; width: 21em; }
+        .wr-deck .tt-deck { width: 100%; max-width: none; }
+        .wr-deck .tt-disc { box-shadow: 0 0 2.6em rgba(139,92,246,0.45); }
+
+        .wr-empty { text-align: center; }
+        .wr-deck-big { width: 30em; margin: 0 auto; }
+        .wr-empty h2 { max-width: 18em; margin: 0.7em auto 0; text-wrap: balance; font-size: 2.1em; font-weight: 700; line-height: 1.2; }
+        .wr-empty p { margin-top: 0.4em; font-size: 1.5em; color: rgba(255,255,255,0.82); }
+
+        .wr-next { display: flex; align-items: center; }
+        .wr-alone .wr-deck { width: 27em; }
+        .wr-next-info { flex: 1; min-width: 0; margin-left: 2.4em; }
+        .wr-person { display: flex; align-items: center; margin-top: 0.7em; }
+        .wr-face { flex: none; width: 2em; height: 2em; font-size: 1.6em; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #8B5CF6, #E91E8C); }
+        .wr-face img { width: 100%; height: 100%; object-fit: cover; }
+        .wr-person .wr-face { font-size: 2.1em; }
+        .wr-name { flex: 1; min-width: 0; margin-left: 0.35em !important; font-size: 3.4em; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; word-break: break-word; }
+        .wr-name-long { font-size: 2.3em; }
+        .wr-song { margin-top: 0.7em !important; font-size: 1.9em; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .wr-artist { margin-top: 0.2em !important; font-size: 1.5em; color: rgba(255,255,255,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .wr-list { margin-top: 1.3em !important; list-style: none; }
+        .wr-row { display: flex; align-items: center; padding: 0.55em 0; border-top: 1px solid rgba(255,255,255,0.14); }
+        .wr-row .wr-face { width: 1.75em; height: 1.75em; font-size: 1.5em; }
+        .wr-pos { flex: none; width: 1.5em; font-size: 1.6em; font-weight: 700; color: #B79CFF; }
+        .wr-row-text { flex: 1; min-width: 0; margin-left: 1em; }
+        .wr-row-text strong, .wr-row-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wr-row-text strong { font-size: 1.5em; font-weight: 700; line-height: 1.25; }
+        .wr-row-text span { font-size: 1.2em; line-height: 1.35; color: rgba(255,255,255,0.8); }
+        .wr-more { padding-top: 0.6em !important; font-size: 1.3em; font-weight: 600; color: #F4D03F; border-top: 1px solid rgba(255,255,255,0.14); }
+
+        .wr-sung { flex: none; margin-top: 1em; display: flex; align-items: baseline; justify-content: center; white-space: nowrap; overflow: hidden; }
+        .wr-sung .wr-label { font-size: 1.3em; }
+        .wr-sung-item { margin-left: 1.8em; font-size: 1.3em; font-weight: 500; }
+        .wr-sung-item strong { color: #7ED957; font-weight: 700; }
+
+        .wr-in { animation: wrIn 0.5s ease-out both; }
+        /* Sin opacidad: si la tele va lenta, el texto igual se lee desde el inicio. */
+        @keyframes wrIn { from { transform: translateX(1.4em); } to { transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .wr-in { animation: none; } }
+
+        .wr-stacked { height: auto; min-height: 100vh; padding: 16px 20px 28px; }
+        .wr-stacked .wr-top { flex-wrap: wrap; justify-content: center; }
+        .wr-stacked .wr-room { width: 100%; justify-content: center; margin-bottom: 12px; }
+        .wr-stacked .wr-tools button:first-child { margin-left: 0; }
+        .wr-stacked .wr-main { display: block; padding-top: 28px; }
+        .wr-stacked .wr-scan { width: auto; }
+        .wr-stacked .wr-scan h1 { font-size: 3em; }
+        .wr-stacked .wr-stage { margin: 32px 0 0; }
+        .wr-stacked .wr-next .wr-deck { width: 18em; margin: 0 auto; }
+        .wr-stacked .wr-deck-big { width: 20em; }
+        .wr-stacked .wr-next { display: block; text-align: center; }
+        .wr-stacked .wr-next-info { margin: 16px 0 0; }
+        .wr-stacked .wr-person { justify-content: center; }
+        .wr-stacked .wr-name { flex: 0 1 auto; font-size: 2em; }
+        .wr-stacked .wr-song { font-size: 1.4em; }
+        .wr-stacked .wr-sung { flex-wrap: wrap; margin-top: 24px; }
+      `}</style>
     </div>
   )
 }
