@@ -22,7 +22,8 @@ import { WORLD_ENABLED } from '../lib/features'
 var DEFAULT_LINKS = [
   { key: 'inicio', label: 'Inicio', href: '/inicio' },
   ...(WORLD_ENABLED ? [{ key: 'world', label: 'Retroke World', href: '/world', pulse: true }] : []),
-  { key: 'precios', label: 'Precio', href: '/precios' }
+  { key: 'precios', label: 'Precio', href: '/precios' },
+  { key: 'dj', label: 'Karaoke DJ', href: '/dj' }
 ]
 
 function useScrolled(threshold) {

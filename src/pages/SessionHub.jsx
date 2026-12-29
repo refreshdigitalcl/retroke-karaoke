@@ -1,4 +1,3 @@
-import { WORLD_ENABLED } from '../lib/features'
 import { useEffect } from 'react'
 import { useRetrokeFont } from '../lib/fonts'
 import RetroNeonBg from '../components/RetroNeonBg'
@@ -11,21 +10,6 @@ import HeroBackdropPhoto from '../components/HeroBackdropPhoto'
 
 // Portada de retroke.cl (sin ?bar/?ws). No lista las salas activas: se busca con
 // nombre y PIN (RoomFinder) y recien ahi aparece la sala.
-
-// Mismos 3 links de siempre (RetrokeNavbar.DEFAULT_LINKS) + un acceso
-// directo a "Ingresar a Retroke" (/dj, la misma pantalla de login que ya usan
-// LandingPage/WelcomePage) -- pedido explicito: alguien que llega a la
-// pantalla de seleccion de salas y quiere ABRIR una sala como DJ no tenia
-// forma de hacerlo sin salir a /inicio primero. Se arma esta lista aca (no
-// se toca el default de RetrokeNavbar) porque ese componente es
-// compartido y el resto de las pantallas que lo usen a futuro no
-// necesariamente quieren este link.
-var SESSION_HUB_NAV_LINKS = [
-  { key: 'inicio', label: 'Inicio', href: '/inicio' },
-  ...(WORLD_ENABLED ? [{ key: 'world', label: 'Retroke World', href: '/world', pulse: true }] : []),
-  { key: 'precios', label: 'Precio', href: '/precios' },
-  { key: 'dj', label: 'Karaoke DJ', href: '/dj' }
-]
 
 export default function SessionHub() {
   useRetrokeFont()
@@ -61,7 +45,7 @@ export default function SessionHub() {
       <HeroBackdropPhoto />
       <RetroEqualizer />
 
-      <RetrokeNavbar active={null} links={SESSION_HUB_NAV_LINKS} />
+      <RetrokeNavbar active={null} />
 
       <div className="rk-hub-page">
         <SelectionHero />

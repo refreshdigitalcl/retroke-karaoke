@@ -48,17 +48,36 @@ export default function PricingPage() {
 
   return (
     <div className="pr-page">
+      <div className="pr-photo" aria-hidden="true" />
       <RetrokeNavbar active="precios" />
 
       <main className="pr-main">
-        <section className="pr-hero">
-          <div>
-            <h1 className="pr-title">Todo Retroke por 30 días.</h1>
-            <p className="pr-lead">
-              Tú compras y controlas el karaoke. Tus invitados solo escanean, cantan y guardan sus resultados.
+        <header className="pr-head">
+          <h1>Todo Retroke por 30 días</h1>
+          <p>Tú compras y controlas el karaoke. Tus invitados solo escanean y cantan.</p>
+        </header>
+
+        <section className="pr-card pr-pro">
+          <div className="pr-offer">
+            <h2>Retroke Pro</h2>
+            <p className="pr-price">
+              {price === undefined && <span className="pr-price-wait">Cargando precio...</span>}
+              {price === null && <span className="pr-price-wait">Verás el precio antes de pagar</span>}
+              {price > 0 && '$' + price.toLocaleString('es-CL')}
             </p>
-            <h2 className="pr-sub">Lo que hacen tus invitados</h2>
-            <dl className="pr-steps">
+            <p className="pr-soft">Por 30 días, en pesos chilenos. No se renueva solo.</p>
+            <a href="/comenzar" className="pr-buy">Comprar Retroke Pro</a>
+            <p className="pr-soft pr-pay">Pagas con Mercado Pago</p>
+          </div>
+          <ul className="pr-list">
+            {PRO_FEATURES.map(function (f) { return <li key={f}>{f}</li> })}
+          </ul>
+        </section>
+
+        <div className="pr-pair">
+          <section className="pr-card pr-guests">
+            <h2>Tus invitados no pagan</h2>
+            <dl>
               {GUEST_STEPS.map(function (s) {
                 return (
                   <div key={s.title}>
@@ -68,72 +87,69 @@ export default function PricingPage() {
                 )
               })}
             </dl>
-          </div>
+          </section>
 
-          <div className="pr-card">
-            <h2 className="pr-card-name">Retroke Pro</h2>
-            <p className="pr-price">
-              {price === undefined && <span className="pr-price-wait">Cargando precio...</span>}
-              {price === null && <span className="pr-price-wait">Verás el precio antes de pagar</span>}
-              {price > 0 && '$' + price.toLocaleString('es-CL')}
-            </p>
-            <p className="pr-once">Por 30 días, en pesos chilenos. No se renueva solo.</p>
+          <section className="pr-card pr-free">
+            <h2>Prueba gratis primero</h2>
             <ul className="pr-list">
-              {PRO_FEATURES.map(function (f) { return <li key={f}>{f}</li> })}
-            </ul>
-            <a href="/comenzar" className="pr-buy">Comprar Retroke Pro</a>
-            <p className="pr-note">Pagas con Mercado Pago.</p>
-          </div>
-        </section>
-
-        <section className="pr-free">
-          <div>
-            <h2 className="pr-sub">¿Prefieres probar antes?</h2>
-            <ul className="pr-free-list">
               {FREE_FEATURES.map(function (f) { return <li key={f}>{f}</li> })}
             </ul>
-          </div>
-          <a href="/comenzar?plan=gratis" className="pr-try">Crear cuenta gratis</a>
-        </section>
+            <a href="/comenzar?plan=gratis" className="pr-try">Crear cuenta gratis</a>
+          </section>
+        </div>
       </main>
 
       <style>{`
-        .pr-page { min-height: 100vh; background: #05030a; color: #f5f2fa; font-family: 'Space Grotesk', 'Poppins', sans-serif; }
-        .pr-main { max-width: 1080px; margin: 0 auto; padding: 132px 24px 72px; }
-        .pr-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: start; }
-        .pr-title { font-size: clamp(38px, 6vw, 64px); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
-        .pr-lead { margin-top: 20px; font-size: 18px; line-height: 1.55; color: #c9c3d6; max-width: 46ch; }
-        .pr-sub { font-size: 18px; font-weight: 700; }
-        .pr-hero .pr-sub { margin-top: 48px; }
-        .pr-steps { margin-top: 8px; }
-        .pr-steps > div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
-        .pr-steps dt { font-weight: 700; color: #F4D03F; }
-        .pr-steps dd { margin: 0; color: #c9c3d6; line-height: 1.5; font-size: 15px; }
-        .pr-card { background: #120c1d; border: 1px solid rgba(233,30,140,0.55); border-radius: 20px; padding: 32px; }
-        .pr-card-name { font-size: 20px; font-weight: 700; }
-        .pr-price { margin-top: 12px; font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; min-height: 58px; font-variant-numeric: tabular-nums; }
-        .pr-price-wait { font-size: 18px; font-weight: 500; letter-spacing: 0; color: #c9c3d6; }
-        .pr-once { margin-top: 4px; font-size: 14px; color: #c9c3d6; }
-        .pr-list { list-style: none; margin: 24px 0 28px; padding: 0; display: grid; gap: 11px; }
-        .pr-list li, .pr-free-list li { position: relative; padding-left: 24px; font-size: 15px; line-height: 1.45; }
-        .pr-list li::before, .pr-free-list li::before { content: '✓'; position: absolute; left: 0; color: #7ED957; font-weight: 700; }
-        .pr-buy, .pr-try { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; font-weight: 700; font-size: 16px; text-align: center; }
-        .pr-buy { background: #D11A7D; color: #fff; }
-        .pr-buy:hover { background: #E91E8C; }
-        .pr-try { border: 1px solid rgba(255,255,255,0.4); color: #fff; }
-        .pr-try:hover { border-color: #fff; }
+        /* Mismo estilo de la portada y el panel Karaoke DJ. */
+        .pr-page { position: relative; min-height: 100dvh; overflow-x: hidden; background: #05030a; color: #fff; font-family: 'Poppins', system-ui, sans-serif; }
+        .pr-page h1, .pr-page h2, .pr-page p, .pr-page ul, .pr-page dl, .pr-page dd { margin: 0; padding: 0; }
+        .pr-photo { position: absolute; inset: 0 0 auto; height: clamp(400px, 52vw, 700px); background: url(/landing/bg-planes-crew.jpg) 50% 22% / cover; }
+        /* Baja 2px mas que la foto para que no asome una linea en el borde. */
+        .pr-photo::after { content: ''; position: absolute; inset: 0 0 -2px; background: linear-gradient(to bottom, rgba(5,3,10,0.1) 30%, rgba(5,3,10,0.78) 68%, #05030a 96%); }
+        .pr-main { position: relative; max-width: 1008px; margin: 0 auto; padding: clamp(228px, 27vw, 420px) 24px 72px; }
+        .pr-head { text-align: center; }
+        .pr-head h1 { font-size: clamp(28px, 4.4vw, 48px); font-weight: 700; line-height: 1.12; text-wrap: balance; text-shadow: 0 1px 16px rgba(5,3,10,0.7); }
+        .pr-head p { max-width: 520px; margin: 10px auto 0; font-size: 17px; line-height: 1.5; color: rgba(255,255,255,0.88); text-wrap: balance; text-shadow: 0 1px 12px rgba(5,3,10,0.8); }
+        .pr-card { border-radius: 24px; padding: 32px; background: radial-gradient(circle at 0 0, rgba(233,30,140,0.34), transparent 55%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.4), transparent 55%), rgba(11,7,20,0.94); border: 1px solid rgba(139,92,246,0.45); }
+        .pr-card h2 { font-size: 22px; font-weight: 700; line-height: 1.25; }
+        .pr-soft { text-wrap: balance; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,0.75); }
+
+        .pr-pro { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; margin-top: 28px; padding: 40px; }
+        .pr-offer { text-align: center; }
+        .pr-price { min-height: 84px; display: grid; place-items: center; font-size: 72px; font-weight: 700; line-height: 84px; letter-spacing: -0.02em; color: #F4D03F; text-shadow: 0 0 30px rgba(244,208,63,0.35); }
+        .pr-price-wait { font-size: 18px; font-weight: 500; line-height: 1.4; letter-spacing: 0; color: rgba(255,255,255,0.85); text-shadow: none; }
+        .pr-buy, .pr-try { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 8px 20px; border-radius: 16px; color: #fff; font-size: 17px; font-weight: 700; text-align: center; transition: transform 0.12s ease, filter 0.12s ease, background 0.12s ease; }
+        .pr-buy { margin-top: 20px; min-height: 60px; font-size: 18px; background: linear-gradient(90deg, #D4187E, #7C4DEB); box-shadow: 0 10px 34px -10px rgba(233,30,140,0.8); }
+        .pr-buy:hover { filter: brightness(1.1); }
+        .pr-try { margin-top: auto; border: 1px solid rgba(255,255,255,0.5); }
+        .pr-try:hover { background: rgba(255,255,255,0.1); }
+        .pr-buy:active, .pr-try:active { transform: scale(0.98); }
         .pr-buy:focus-visible, .pr-try:focus-visible { outline: 3px solid #F4D03F; outline-offset: 3px; }
-        .pr-note { margin-top: 12px; font-size: 13px; color: #a9a2b8; text-align: center; }
-        .pr-free { margin-top: 72px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: space-between; gap: 32px; }
-        .pr-free-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 10px 32px; color: #c9c3d6; }
-        @media (max-width: 860px) {
-          .pr-main { padding: 104px 20px 56px; }
-          .pr-hero { grid-template-columns: 1fr; gap: 40px; }
-          .pr-card { padding: 24px; }
-          .pr-free { flex-direction: column; align-items: stretch; }
-          .pr-free-list { grid-template-columns: 1fr; }
-          .pr-steps > div { grid-template-columns: 92px 1fr; }
+        .pr-pay { margin-top: 12px !important; }
+
+        .pr-list { list-style: none; display: grid; gap: 12px; }
+        .pr-list li { position: relative; padding-left: 28px; font-size: 16px; line-height: 1.45; }
+        .pr-list li::before { content: '✓'; position: absolute; left: 0; color: #7ED957; font-weight: 700; }
+
+        .pr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .pr-guests dl { display: grid; gap: 16px; margin-top: 18px; }
+        .pr-guests dt { font-size: 17px; font-weight: 700; color: #F4D03F; }
+        .pr-guests dd { margin-top: 2px; font-size: 16px; line-height: 1.45; color: rgba(255,255,255,0.85); }
+        .pr-free { display: flex; flex-direction: column; }
+        .pr-free .pr-list { margin: 18px 0 24px; }
+
+        /* En pantallas muy anchas la foto crece: se sube para que el titulo no
+           quede sobre las caras. */
+        @media (min-width: 1600px) { .pr-photo { background-position: 50% 38%; } }
+        @media (max-width: 767px) {
+          .pr-main { padding-left: 20px; padding-right: 20px; padding-bottom: 48px; }
+          .pr-head p { font-size: 16px; }
+          .pr-card, .pr-pro { padding: 24px 20px; }
+          .pr-pro { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 22px; }
+          .pr-price { min-height: 72px; font-size: 60px; line-height: 72px; }
+          .pr-pair { grid-template-columns: minmax(0, 1fr); }
         }
+        @media (prefers-reduced-motion: reduce) { .pr-buy, .pr-try { transition: none; } }
       `}</style>
     </div>
   )
